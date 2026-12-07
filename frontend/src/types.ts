@@ -5,6 +5,66 @@ export interface Health {
   status: string;
 }
 
+// ---------- Plans and quotes (Vaibhav): GET /api/plans, POST /api/quotes/preview ----------
+export interface PlanCard {
+  planId: string;
+  insurer: string;
+  planName: string;
+  annualPremium: number; // from the premium engine; the browser never calculates prices
+  roomRent: string;
+  copayPct: number;
+  pedWaitMonths: number;
+  restoration: string;
+  hasMaternity: boolean;
+  maternityCover: string;
+  cashlessHospitals: number;
+  claimSettlementPct: number;
+}
+
+export interface PlanListResponse {
+  members: number[];
+  cover: number;
+  familyType: string; // "2A1C" = 2 adults, 1 child
+  ageBand: string; // age band of the eldest, e.g. "31-35"
+  plans: PlanCard[]; // cheapest first
+  notOffered: { planId: string; planName: string }[]; // e.g. Premier Health at 5 lakh
+}
+
+export interface QuoteRequest {
+  planId: string;
+  members: number[];
+  cover: number;
+  addons: string[];
+}
+
+export interface AddonLine {
+  code: string;
+  name: string;
+  price: number;
+}
+
+export interface QuoteBreakdown {
+  planId: string;
+  planName: string;
+  insurer: string;
+  sumInsured: number;
+  memberAges: number[];
+  familyType: string;
+  ageBand: string;
+  basePremium: number;
+  familyFactor: number;
+  ageFactor: number;
+  planPremium: number;
+  discountRate: number; // 0.05 = 5%
+  discount: number;
+  addons: AddonLine[];
+  addonsTotal: number;
+  taxRate: number;
+  taxes: number;
+  total: number;
+  monthlyEquivalent: number;
+}
+
 // ---------- AI-B knowledge assistant (Hemant): POST /api/ai/knowledge/ask ----------
 export interface KnowledgeSource {
   document: string;

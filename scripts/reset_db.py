@@ -40,4 +40,5 @@ async def main():
 
 
 if __name__ == "__main__":
-    asyncio.run(main())
+    # SelectorEventLoop: psycopg's async mode cannot run on Windows' default (Proactor) loop.
+    asyncio.run(main(), loop_factory=asyncio.SelectorEventLoop)

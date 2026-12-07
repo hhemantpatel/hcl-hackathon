@@ -8,7 +8,16 @@
 import { getToken } from "./auth";
 import { API_URL } from "./config";
 import type {
+<<<<<<< HEAD
+  AdvisorResponse,
+  Health,
+  KnowledgeAnswer,
+  PlanListResponse,
+  QuoteBreakdown,
+  QuoteRequest,
+=======
   AdvisorResponse, Decision, Health, KnowledgeAnswer, Policy, ProposalInput, Receipt,
+>>>>>>> 481797423f72c55ed2a95b9d0802875d05b49cc7
 } from "./types";
 
 // For 422 (validation) FastAPI sends detail as a LIST of problems:
@@ -74,6 +83,20 @@ export async function request<T>(path: string, options: RequestInit = {}): Promi
 
 export function getHealth(): Promise<Health> {
   return request<Health>("/health");
+}
+
+// Plans (public): every plan with its exact premium for these members and cover.
+export function getPlans(members: number[], cover: number): Promise<PlanListResponse> {
+  const query = new URLSearchParams({ members: members.join(","), cover: String(cover) });
+  return request<PlanListResponse>(`/api/plans?${query}`);
+}
+
+// Quote preview (public): the full premium breakdown. Called again on every change.
+export function previewQuote(quote: QuoteRequest): Promise<QuoteBreakdown> {
+  return request<QuoteBreakdown>("/api/quotes/preview", {
+    method: "POST",
+    body: JSON.stringify(quote),
+  });
 }
 
 // AI-B: question about policies. planId = the plan being viewed (optional).
