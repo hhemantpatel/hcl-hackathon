@@ -5,7 +5,7 @@
 
 -- reset: drop in reverse order of dependencies (CASCADE also drops the indexes)
 DROP TABLE IF EXISTS kb_chunks, kb_documents, ai_logs, audit_log, claim_documents, claims,
-  installments, policy_members, policies, payments, proposal_members, proposals, quotes, addons,
+  installments, policy_wordings, policy_members, policies, payments, proposal_members, proposals, quotes, addons,
   rating_factors, rating_base, plans, customer_profiles, users CASCADE;
 
 -- ===== Harshita: users and KYC ======================================================
@@ -90,7 +90,17 @@ CREATE TABLE quotes (
 CREATE INDEX ix_quotes_customer ON quotes (customer_id);
 
 -- ===== Abhishek: proposals, payments, policies ======================================
+DROP SEQUENCE IF EXISTS issued_policy_numbers;
+CREATE SEQUENCE issued_policy_numbers START WITH 4581;
+CREATE TABLE policy_wordings (
+    plan_id VARCHAR(10) NOT NULL REFERENCES plans(id),
+    effective_date DATE NOT NULL,
+    version VARCHAR(10) NOT NULL,
+    PRIMARY KEY (plan_id, effective_date)
+);
 CREATE TABLE proposals (
+    declaration_accepted BOOLEAN NOT NULL DEFAULT FALSE,
+    wording_read BOOLEAN NOT NULL DEFAULT FALSE,
     id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     quote_id INTEGER NOT NULL REFERENCES quotes (id),
     status VARCHAR(10) NOT NULL CHECK (status IN ('ACCEPTED', 'REFERRED', 'DECLINED')),
@@ -123,6 +133,7 @@ CREATE TABLE payments (
     status VARCHAR(10) NOT NULL CHECK (status IN ('SUCCESS', 'FAILED')),
     created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+CREATE UNIQUE INDEX ux_successful_payment ON payments(proposal_id) WHERE status='SUCCESS';
 CREATE INDEX ix_payments_proposal ON payments (proposal_id);
 
 -- proposal_id UNIQUE: one proposal can never make two policies.

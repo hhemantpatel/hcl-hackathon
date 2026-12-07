@@ -73,3 +73,13 @@ export async function request<T>(path: string, options: RequestInit = {}): Promi
 export function getHealth(): Promise<Health> {
   return request<Health>("/health");
 }
+
+import type { Decision, Policy, ProposalInput, Receipt } from "./types";
+export const submitProposal = (body: ProposalInput) =>
+  request<Decision>("/api/proposals", {method: "POST", body: JSON.stringify(body)});
+export const payProposal = (body: {proposalId: number; method: string; sandboxToken: string; idempotencyKey: string}) =>
+  request<Receipt>("/api/payments", {method: "POST", body: JSON.stringify(body)});
+export const listPolicies = (page: number) =>
+  request<{items: Policy[]; hasNext: boolean}>(`/api/policies?page=${page}`);
+export const cancelPolicy = (id: number) =>
+  request<{refund: string}>(`/api/policies/${id}/cancel`, {method: "POST"});
