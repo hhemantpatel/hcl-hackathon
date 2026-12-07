@@ -63,6 +63,7 @@ def plan_card(row, premium):
         "maternityCover": row["maternity_cover"],
         "cashlessHospitals": row["cashless_hospitals"],
         "claimSettlementPct": row["claim_settlement_pct"],
+        "popular": row["is_popular"],   # "Popular" label (SS-B5), from the plans table
     }
 
 

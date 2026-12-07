@@ -162,7 +162,7 @@ async def quote_breakdown(conn, plan_id, ages, cover, addons=()):
     if plan is None:
         raise UnknownPlanError(f"No plan with id {plan_id}")
     if plan["base_premium"] is None:
-        raise NotOfferedError(f"{plan['name']} is not offered at a cover of INR {cover:,}")
+        raise NotOfferedError(f"{plan['name']} is not offered at a cover of INR {cover / 100000:g} lakh")
 
     factors = await rating_factors(conn, ages)
     premium = plan_premium(plan["base_premium"], factors["familyFactor"], factors["ageFactor"])

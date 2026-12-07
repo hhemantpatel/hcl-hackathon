@@ -41,7 +41,8 @@ CREATE TABLE plans (
     has_maternity BOOLEAN NOT NULL,
     maternity_cover VARCHAR(100) NOT NULL,
     cashless_hospitals INTEGER NOT NULL,
-    claim_settlement_pct INTEGER NOT NULL
+    claim_settlement_pct INTEGER NOT NULL,
+    is_popular BOOLEAN NOT NULL DEFAULT FALSE   -- "Popular" label on the plan card (SS-B5)
 );
 
 -- one row per plan and cover amount (PS 3.12 base table)

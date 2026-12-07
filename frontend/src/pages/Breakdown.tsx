@@ -159,7 +159,15 @@ export default function Breakdown() {
       <h2>Premium breakdown{quote ? `: ${quote.planName}` : ""}</h2>
 
       {loading && <p className="muted">Calculating...</p>}
-      {error && <p className="error">{error}</p>}
+      {error && (
+        <div className="card">
+          <p className="error" role="alert">
+            {error}
+          </p>
+          <Link to={plansLink}>See all plans</Link> ·{" "}
+          <Link to={`/?ages=${ages}&cover=${cover}`}>Change details</Link>
+        </div>
+      )}
 
       {quote && (
         <div className="card">
