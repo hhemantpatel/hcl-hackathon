@@ -64,6 +64,20 @@ def priya_headers():
 
 
 @pytest.fixture
+def customer_headers():
+    # A logged-in customer who holds no policy yet (sees the current wording versions).
+    email = "pytest.customer@example.com"
+    with psycopg.connect(DATABASE_URL) as conn:
+        delete_test_user(conn, email)
+        user_id = conn.execute(
+            "INSERT INTO users (email, mobile, password_hash) VALUES (%s, '9999999903', 'not-used')"
+            " RETURNING id", (email,)).fetchone()[0]
+    yield {"Authorization": "Bearer " + create_access_token({"id": user_id, "role": "CUSTOMER"})}
+    with psycopg.connect(DATABASE_URL) as conn:
+        delete_test_user(conn, email)
+
+
+@pytest.fixture
 def admin_headers():
     email = "pytest.admin@example.com"
     with psycopg.connect(DATABASE_URL) as conn:

@@ -15,7 +15,11 @@ CHILD_MIN_DAYS = 91           # a baby can be covered from 91 days old
 CHILD_MAX_AGE = 25
 MEDICAL_TEST_COVER = 2000000  # cover above INR 20 lakh needs medical tests -> REFERRED
 LOOKBACK_YEARS = 5            # serious conditions in the last 5 years -> REFERRED
-SERIOUS = ["cancer", "heart disease", "kidney disease", "hiv"]
+# PS: cancer, heart disease, kidney disease or HIV. The form is free text, so we match word
+# stems ("heart attack", "cardiac", "renal failure" also count). A false match only sends the
+# proposal to a person (REFERRED); a missed one would wrongly auto-accept, which is worse.
+SERIOUS = ["cancer", "tumour", "tumor", "carcinoma", "heart", "cardiac", "coronary",
+           "kidney", "renal", "hiv", "aids"]
 RELATIONSHIPS = ["SELF", "SPOUSE", "CHILD"]
 
 

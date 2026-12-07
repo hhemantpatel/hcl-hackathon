@@ -69,7 +69,10 @@ async def raise_claim(body: ClaimRequest, user=Depends(get_current_user)):
     admission = parse_date(body.admissionDate)
     async with await connect() as conn:   # one transaction: claim + its 4 document rows
         cur = await conn.execute(
-            "SELECT id, status, start_date, end_date FROM policies WHERE id = %s AND customer_id = %s",
+            # FOR UPDATE: a free-look cancel of this policy waits until the claim is saved (and then
+            # sees it), so a claim can never land on a policy that was just cancelled and refunded.
+            "SELECT id, status, start_date, end_date FROM policies WHERE id = %s AND customer_id = %s"
+            " FOR UPDATE",
             (body.policyId, user["id"]),
         )
         policy = await cur.fetchone()
@@ -158,7 +161,9 @@ async def upload_document(claim_no: str, doc_type: str, file: UploadFile, user=D
         raise HTTPException(422, "The file is empty")
 
     async with await connect() as conn:
-        claim = await find_my_claim(conn, claim_no, user)
+        # lock=True: two uploads for the same claim run one after the other, so the last one
+        # always sees every document and moves the claim to DOCUMENTS_COMPLETE.
+        claim = await find_my_claim(conn, claim_no, user, lock=True)
         # The file name is made by us, never taken from the upload, so it cannot point elsewhere.
         UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
         (UPLOAD_DIR / f"{claim['id']}_{doc_type}.{extension}").write_bytes(content)
@@ -174,12 +179,12 @@ async def upload_document(claim_no: str, doc_type: str, file: UploadFile, user=D
     return await claim_detail(claim_no, user)
 
 
-async def find_my_claim(conn, claim_no, user):
+async def find_my_claim(conn, claim_no, user, lock=False):
     cur = await conn.execute(
         "SELECT c.*, p.policy_no, pl.name AS plan, m.name AS member"
         " FROM claims c JOIN policies p ON p.id = c.policy_id JOIN plans pl ON pl.id = p.plan_id"
         " JOIN policy_members m ON m.id = c.member_id"
-        " WHERE c.claim_no = %s AND p.customer_id = %s",
+        " WHERE c.claim_no = %s AND p.customer_id = %s" + (" FOR UPDATE OF c" if lock else ""),
         (claim_no, user["id"]),
     )
     claim = await cur.fetchone()

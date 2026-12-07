@@ -150,8 +150,8 @@ export function saveQuote(quote: QuoteRequest): Promise<SavedQuote> {
 }
 
 // AI-B: question about policies. planId = the plan being viewed (optional).
-// Login is optional: request() adds the token if there is one, so a customer
-// with a policy gets the wording version of THEIR policy.
+// Login required (the backend answers 401 without a token). request() adds the token, so
+// a customer with a policy gets the wording version of THEIR policy.
 export function askKnowledge(question: string, planId: string | null): Promise<KnowledgeAnswer> {
   return request<KnowledgeAnswer>("/api/ai/knowledge/ask", {
     method: "POST",

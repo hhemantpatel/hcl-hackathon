@@ -21,7 +21,7 @@ EMBED_SIZE = 768  # nomic-embed-text gives 768 numbers; must match vector(768) i
 
 def mask_personal_data(text):
     # PS 1.4 privacy: never send a PAN, mobile number or email to a model or a log.
-    text = re.sub(r"\b[A-Z]{5}[0-9]{4}[A-Z]\b", "[PAN]", text)       # ABCDE1234F
+    text = re.sub(r"\b[A-Z]{5}[0-9]{4}[A-Z]\b", "[PAN]", text, flags=re.IGNORECASE)  # ABCDE1234F, abcde1234f
     text = re.sub(r"\b[6-9][0-9]{9}\b", "[MOBILE]", text)             # 9876543210
     text = re.sub(r"\b[\w.+-]+@[\w-]+\.[\w.]+\b", "[EMAIL]", text)    # name@mail.com
     return text

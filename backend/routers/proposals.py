@@ -45,6 +45,13 @@ async def submit(body: Proposal, user=Depends(get_current_user)):
             raise HTTPException(404, "Quote unavailable")
         if quote["valid_till"] < DEMO_TODAY:
             raise HTTPException(409, "Quote has expired")
+        # One quote buys one policy: going back and submitting again must not lead to a
+        # second paid policy for the same family (PS SS-E3).
+        cur = await conn.execute(
+            "SELECT 1 FROM policies p JOIN proposals pr ON pr.id = p.proposal_id"
+            " WHERE pr.quote_id = %s LIMIT 1", (quote["id"],))
+        if await cur.fetchone():
+            raise HTTPException(409, "This quote already has a policy. Save a new quote to buy again.")
 
         try:
             status, reason = assess(body.members, quote["sum_insured"], DEMO_TODAY)

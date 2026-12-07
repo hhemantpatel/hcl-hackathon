@@ -15,7 +15,7 @@ from pydantic import BaseModel, Field
 from backend.config import HIGH_CONFIDENCE, MIN_SIMILARITY, TOP_K
 from backend.db import connect
 from backend.llm import ask_llm, embed, mask_personal_data
-from backend.security import get_optional_user
+from backend.security import get_current_user
 
 router = APIRouter(tags=["knowledge"])
 
@@ -31,7 +31,9 @@ class AskRequest(BaseModel):
 
 
 @router.post("/api/ai/knowledge/ask")
-async def ask(body: AskRequest, user=Depends(get_optional_user)):
+# Login required: the answer depends on the wording version of the customer's own policy,
+# and only signed-in customers may see policy details (Hemant's team decision, 7 Dec).
+async def ask(body: AskRequest, user=Depends(get_current_user)):
     started = time.time()
     question = mask_personal_data(body.question)
 

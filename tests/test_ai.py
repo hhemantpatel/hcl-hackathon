@@ -10,6 +10,7 @@ import json
 import psycopg
 from pydantic import BaseModel, ConfigDict
 
+from backend import llm
 from backend.config import DATABASE_URL
 from backend.routers import advisor, knowledge
 
@@ -116,7 +117,12 @@ def stored_vector(title, version, section):
     return json.loads(row[0])  # "[0.1, 0.2, ...]" -> a Python list of 768 numbers
 
 
-def test_knowledge_not_found_does_not_call_the_model(client, monkeypatch):
+def test_knowledge_needs_login(client):
+    # Ask SecureShield is for signed-in customers only: no token -> 401.
+    assert client.post(ASK_URL, json={"question": "What is the free-look period?"}).status_code == 401
+
+
+def test_knowledge_not_found_does_not_call_the_model(client, monkeypatch, customer_headers):
     # PS scenario 18: no approved document covers it -> honest "not found", no guessing.
     # The question vector points the OPPOSITE way to a real chunk, so every chunk scores
     # below MIN_SIMILARITY. Code must stop there without asking the model.
@@ -132,7 +138,8 @@ def test_knowledge_not_found_does_not_call_the_model(client, monkeypatch):
     monkeypatch.setattr(knowledge, "embed", fake_embed)
     monkeypatch.setattr(knowledge, "ask_llm", fake_model)
 
-    reply = client.post(ASK_URL, json={"question": "Does it cover treatment in Singapore?"}).json()
+    reply = client.post(ASK_URL, json={"question": "Does it cover treatment in Singapore?"},
+                        headers=customer_headers).json()
 
     assert reply["answer"] == knowledge.NOT_FOUND_TEXT
     assert reply["sources"] == []
@@ -140,9 +147,9 @@ def test_knowledge_not_found_does_not_call_the_model(client, monkeypatch):
     assert model_calls == []
 
 
-def test_staff_document_hidden_from_customers(client, monkeypatch, admin_headers):
+def test_staff_document_hidden_from_customers(client, monkeypatch, admin_headers, customer_headers):
     # PS scenario 19. The question vector IS the staff document's own vector: the best match
-    # possible. A visitor must still never get it, not even inside the prompt to the model.
+    # possible. A customer must still never get it, not even inside the prompt to the model.
     staff_vector = stored_vector("Claims Approval Authority Matrix", "2026.1", "Approval authority")
     prompts = []
 
@@ -156,9 +163,9 @@ def test_staff_document_hidden_from_customers(client, monkeypatch, admin_headers
     monkeypatch.setattr(knowledge, "ask_llm", fake_model)
     question = {"question": "Who can approve a claim above INR 1,00,000?"}
 
-    visitor = client.post(ASK_URL, json=question).json()
+    customer = client.post(ASK_URL, json=question, headers=customer_headers).json()
 
-    assert visitor["answer"] == knowledge.NOT_FOUND_TEXT
+    assert customer["answer"] == knowledge.NOT_FOUND_TEXT
     assert all("Authority Matrix" not in p for p in prompts)
 
     # Control: an admin DOES get the document, so the check above is not passing by accident.
@@ -167,15 +174,17 @@ def test_staff_document_hidden_from_customers(client, monkeypatch, admin_headers
     assert any("Authority Matrix" in p for p in prompts)
 
 
-def test_knowledge_falls_back_when_model_is_off(client, model_off):
-    reply = client.post(ASK_URL, json={"question": "What is the free-look period?"}).json()
+def test_knowledge_falls_back_when_model_is_off(client, model_off, customer_headers):
+    reply = client.post(ASK_URL, json={"question": "What is the free-look period?"},
+                        headers=customer_headers).json()
 
     assert reply["answer"] == knowledge.FALLBACK_TEXT
     assert reply["confidence"] == "LOW"
     assert reply["sources"] == []
 
 
-def test_priya_gets_wording_in_force_at_her_start_date(client, monkeypatch, priya_headers):
+def test_priya_gets_wording_in_force_at_her_start_date(client, monkeypatch, priya_headers,
+                                                       customer_headers):
     # PS scenario 17. Priya's Family Shield started 22 Oct 2025, so wording 2025.2 (36 months)
     # applies, not the current 2026.1 (24 months). The question vector is the 2026.1 chunk on
     # purpose: the version filter in SQL must still give her 2025.2.
@@ -197,9 +206,9 @@ def test_priya_gets_wording_in_force_at_her_start_date(client, monkeypatch, priy
     assert priya["confidence"] == "HIGH"
 
     # Someone without a policy, looking at Family Shield, gets the current wording.
-    visitor = client.post(ASK_URL, json={**question, "planId": "BG-FS"}).json()
-    assert visitor["sources"][0]["version"] == "2026.1"
-    assert "24 months" in visitor["answer"]
+    other = client.post(ASK_URL, json={**question, "planId": "BG-FS"}, headers=customer_headers).json()
+    assert other["sources"][0]["version"] == "2026.1"
+    assert "24 months" in other["answer"]
 
 
 def test_missing_number_is_added_back():
@@ -217,3 +226,12 @@ def test_missing_number_is_added_back():
     assert "30 days" in answer
     assert answer.count("24 months") == 1   # already there: not added twice
     assert "April 2026" not in answer        # not about the question: left out
+
+
+def test_personal_data_is_masked_before_the_model():
+    # PS 1.4: a PAN (any letter case), a mobile number and an email never reach the model or a log.
+    text = llm.mask_personal_data("pan abcde1234f, PAN ABCDE1234F, call 9876543210, mail a.b@example.com")
+    assert "abcde1234f" not in text and "ABCDE1234F" not in text
+    assert "9876543210" not in text and "a.b@example.com" not in text
+    assert text.count("[PAN]") == 2
+

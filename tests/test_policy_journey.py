@@ -41,6 +41,9 @@ ROOT = Path(__file__).resolve().parents[1]
         ),
         ("2000-11-26", "CHILD", None, None, 1000000, "DECLINED"),
         ("1991-03-14", "SELF", None, None, 2000001, "REFERRED"),
+        ("1991-03-14", "SELF", "Heart attack", "2024-03-01", 1000000, "REFERRED"),
+        ("1991-03-14", "SELF", "Renal failure", "2024-03-01", 1000000, "REFERRED"),
+        ("1991-03-14", "SELF", "Heart disease", "2021-01-01", 1000000, "ACCEPTED"),  # over 5 years ago
     ],
 )
 def test_rules(birth, role, condition, since, cover, status):

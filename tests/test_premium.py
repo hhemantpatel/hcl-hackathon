@@ -119,6 +119,9 @@ def test_unknown_plan_and_addon():
 
 # ---------- GET /api/plans (public) ----------
 
+# Six synthetic plans added by the team on 7 Dec (seed.sql), sold at 5 and 20 lakh only.
+EXTRA_PLANS = {"SL-EC", "SL-YF", "MA-CS", "MA-MC", "KG-SH", "KG-TP"}
+
 def test_plan_list_has_the_four_ps_premiums(client):
     response = client.get("/api/plans", params={"members": "35,33,6", "cover": TEN_LAKH})
     assert response.status_code == 200
@@ -126,7 +129,9 @@ def test_plan_list_has_the_four_ps_premiums(client):
     premiums = [(p["planName"], p["annualPremium"]) for p in body["plans"]]
     assert premiums == [("Care Basic", 14883), ("Care Plus", 19239),
                         ("Family Shield", 21417), ("Premier Health", 27951)]   # cheapest first
-    assert body["notOffered"] == []
+    # The six extra plans are sold only at 5 and 20 lakh, so at 10 lakh they are "not offered"
+    # and the PS demo (scenario 4) still shows exactly these four plans.
+    assert {p["planId"] for p in body["notOffered"]} == EXTRA_PLANS
 
 
 def test_plan_list_same_value_as_breakdown(client):
@@ -140,7 +145,9 @@ def test_plan_list_same_value_as_breakdown(client):
 
 def test_plan_list_five_lakh_lists_premier_as_not_offered(client):
     body = client.get("/api/plans", params={"members": "35,33,6", "cover": FIVE_LAKH}).json()
-    assert [p["planId"] for p in body["plans"]] == ["OR-CB", "OR-CP", "BG-FS"]
+    ids = [p["planId"] for p in body["plans"]]
+    assert set(ids) == {"OR-CB", "OR-CP", "BG-FS"} | EXTRA_PLANS
+    assert ids.index("OR-CB") < ids.index("OR-CP") < ids.index("BG-FS")   # cheapest first
     assert body["notOffered"] == [{"planId": "HL-PH", "planName": "Premier Health"}]
 
 

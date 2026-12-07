@@ -3,6 +3,7 @@
 // The family travels in the URL, so it survives a refresh, the back button and the login detour (SS-B5).
 import { useState, type FormEvent } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
+import HomeSections from "./HomeSections";
 
 // Cover amounts the plans are sold at (PS 3.12 base table). The backend checks the value again.
 const COVERS = [
@@ -67,14 +68,14 @@ export default function Home() {
           <span className="eyebrow">Health insurance marketplace</span>
           <h1>Cover your whole family. Compare plans in minutes.</h1>
           <p className="muted">
-            See exact yearly premiums from four insurers side by side, buy
+            See exact yearly premiums from six insurers side by side, buy
             online, and keep your policy and claims in one place. No login
             needed for a quote.
           </p>
           <div className="stats">
             <div className="stat">
-              <strong>4</strong>
-              <span>plans compared on one screen</span>
+              <strong>10</strong>
+              <span>plans from six insurers, compared side by side</span>
             </div>
             <div className="stat">
               <strong>30 days</strong>
@@ -172,6 +173,7 @@ export default function Home() {
           </p>
         </div>
       </div>
+      <HomeSections />
     </div>
   );
 }

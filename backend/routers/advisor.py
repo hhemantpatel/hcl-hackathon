@@ -103,7 +103,9 @@ async def advise(body: AdvisorRequest, user=Depends(get_optional_user)):
                     reply["message"] = UNDERWRITING_TEXT + " We cannot price this family online."
                     return await finish(conn, user, message, reply, "ANSWERED", started)
                 except NotOfferedError:
-                    why = f"Not offered at a cover of INR {need['coverAmount'] // 100000} lakh"
+                    # Not sold at this cover (e.g. Premier Health at 5 lakh): not an option for
+                    # this customer at all, so it is skipped rather than listed as "left out".
+                    continue
             if why:
                 reply["excludedPlans"].append({"planName": plan["name"], "why": why})
             else:
