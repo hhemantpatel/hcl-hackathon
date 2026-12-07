@@ -19,6 +19,14 @@ OLLAMA_URL = "http://localhost:11434"
 EMBED_SIZE = 768  # nomic-embed-text gives 768 numbers; must match vector(768) in vector.sql
 
 
+def mask_personal_data(text):
+    # PS 1.4 privacy: never send a PAN, mobile number or email to a model or a log.
+    text = re.sub(r"\b[A-Z]{5}[0-9]{4}[A-Z]\b", "[PAN]", text)       # ABCDE1234F
+    text = re.sub(r"\b[6-9][0-9]{9}\b", "[MOBILE]", text)             # 9876543210
+    text = re.sub(r"\b[\w.+-]+@[\w-]+\.[\w.]+\b", "[EMAIL]", text)    # name@mail.com
+    return text
+
+
 def provider():
     # Read on each call, so a test can switch to "fake" without a restart.
     return os.getenv("LLM_PROVIDER", "ollama").lower()
@@ -42,6 +50,7 @@ async def ask_ollama(prompt, json_mode):
         "messages": [{"role": "user", "content": prompt}],
         "stream": False,                # one complete reply, not pieces
         "options": {"temperature": 0},  # 0 = same question, same answer (repeatable)
+        "keep_alive": "60m",            # keep the model in memory: no slow reload mid-demo
     }
     if json_mode:
         body["format"] = "json"         # Ollama then only outputs valid JSON
@@ -58,7 +67,8 @@ async def embed(text, kind):
     prefix = "search_document: " if kind == "document" else "search_query: "
     try:
         if provider() == "ollama":
-            body = {"model": os.getenv("EMBED_MODEL", "nomic-embed-text"), "input": prefix + text}
+            body = {"model": os.getenv("EMBED_MODEL", "nomic-embed-text"), "input": prefix + text,
+                    "keep_alive": "60m"}
             async with httpx.AsyncClient(timeout=AI_TIMEOUT_SECONDS) as client:
                 response = await client.post(f"{OLLAMA_URL}/api/embed", json=body)
             response.raise_for_status()
