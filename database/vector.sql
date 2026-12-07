@@ -16,6 +16,8 @@ CREATE TABLE kb_documents (
     superseded_on DATE,                          -- NULL = the current version
     audience VARCHAR(10) NOT NULL CHECK (audience IN ('CUSTOMER', 'STAFF')),
     source_file VARCHAR(200) NOT NULL,
+    -- How the text was read: Markdown as is, or a PDF converted by Docling (scripts/ingest.py).
+    extracted_with VARCHAR(10) NOT NULL DEFAULT 'markdown' CHECK (extracted_with IN ('markdown', 'docling')),
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     UNIQUE (title, version)
 );

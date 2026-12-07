@@ -49,8 +49,11 @@ question -> pgvector top 4 with audience, plan and version filters in SQL -> bes
 sources and confidence from our rows -> log.
 
 **Ingestion** (`scripts/ingest.py`, offline, run by `scripts/reset_db.py`):
-`docs/kb/*.md|pdf` -> metadata header (title, type, plan, version, dates, audience) -> one chunk per
-`## Heading` -> embedding -> `kb_documents` + `kb_chunks`.
+`docs/kb/*.md|pdf` -> metadata (the `---` header of a Markdown file, or the `.meta` file next to a
+PDF: title, type, plan, version, dates, audience) -> PDFs are converted to Markdown by **Docling**,
+which keeps headings as `## Heading` and tables as tables -> one chunk per `## Heading` ->
+embedding -> `kb_documents` (with `extracted_with` = markdown or docling) + `kb_chunks`.
+The PDF's source is `docs/kb_sources/claims_process_and_documents.html` (printed to PDF with Chrome).
 
 Details, prompts and real samples: [AI_EVIDENCE.md](AI_EVIDENCE.md).
 

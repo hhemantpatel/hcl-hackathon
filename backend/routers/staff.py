@@ -191,7 +191,7 @@ async def knowledge_documents(user=Depends(get_current_user)):
     async with await connect() as conn:
         cur = await conn.execute(
             "SELECT d.title, d.doc_type, d.plan_id, d.version, d.effective_date, d.superseded_on,"
-            " d.audience, d.source_file, COUNT(k.id) AS chunks"
+            " d.audience, d.source_file, d.extracted_with, COUNT(k.id) AS chunks"
             " FROM kb_documents d LEFT JOIN kb_chunks k ON k.document_id = d.id"
             " GROUP BY d.id ORDER BY d.title, d.effective_date"
         )
@@ -200,7 +200,7 @@ async def knowledge_documents(user=Depends(get_current_user)):
     return [{"title": r["title"], "type": r["doc_type"], "planId": r["plan_id"],
              "version": r["version"], "effectiveDate": r["effective_date"],
              "supersededOn": r["superseded_on"], "audience": r["audience"],
-             "sourceFile": r["source_file"], "chunks": r["chunks"],
+             "sourceFile": r["source_file"], "extractedWith": r["extracted_with"], "chunks": r["chunks"],
              "indexed": r["chunks"] > 0} for r in rows]
 
 

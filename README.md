@@ -20,7 +20,10 @@ test stand-in; everything else works).
 
 ## Build, seed and run (from this folder)
 ```bash
-python -m venv .venv && .venv/bin/pip install -r requirements.txt
+python -m venv .venv
+# CPU-only PyTorch first (Docling needs it; the default build is several GB larger):
+.venv/bin/pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+.venv/bin/pip install -r requirements.txt
 cp .env.example .env            # set SECRET_KEY and PAN_KEY to long random strings
 # once, as the postgres superuser:
 #   CREATE ROLE secureshield LOGIN PASSWORD 'secure123';
@@ -61,7 +64,7 @@ Sandbox KYC OTP: `123456` (no SMS is sent). Payment needs KYC Verified; the seed
 | Claims, tracker, documents (G1-G3) | `backend/routers/claims.py`, `claim_numbers` sequence in `database/schema.sql` | `pages/Claims.tsx`, `pages/ClaimNew.tsx`, `pages/ClaimTracker.tsx` | Harshita |
 | AI-A plan advisor (H1-H7) | `backend/routers/advisor.py` (`POST /api/ai/advisor`) | `pages/Advisor.tsx` in the floating panel `FloatingAdvisor.tsx` | Hemant |
 | Home sections, alerts bell, phone menu | | `pages/HomeSections.tsx`, `Alerts.tsx`, `App.tsx` | Hemant |
-| AI-B knowledge assistant (I1-I7) | `backend/routers/knowledge.py` (`POST /api/ai/knowledge/ask`), `scripts/ingest.py`, `docs/kb/` | `pages/Ask.tsx` | Hemant |
+| AI-B knowledge assistant (I1-I7); PDFs read with Docling | `backend/routers/knowledge.py` (`POST /api/ai/knowledge/ask`), `scripts/ingest.py`, `docs/kb/` | `pages/Ask.tsx` | Hemant |
 | Model access (one place) | `backend/llm.py` | | Hemant |
 | Visitor call limit on AI routes | `backend/limits.py` | | Hemant |
 | Settings, rules as numbers | `backend/config.py`, `.env` | `frontend/src/config.ts` | all |

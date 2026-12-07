@@ -255,7 +255,7 @@ function AdminPanel() {
       <div className="table-scroll">
         <table className="staff-table">
           <thead>
-            <tr><th>Title</th><th>Version</th><th>In force</th><th>Audience</th><th>Indexed</th></tr>
+            <tr><th>Title</th><th>Version</th><th>In force</th><th>Audience</th><th>Read with</th><th>Indexed</th></tr>
           </thead>
           <tbody>
             {documents.map((d) => (
@@ -264,6 +264,7 @@ function AdminPanel() {
                 <td>{d.version}</td>
                 <td>{d.effectiveDate}{d.supersededOn ? ` to ${d.supersededOn}` : " onwards"}</td>
                 <td>{d.audience}</td>
+                <td>{d.extractedWith === "docling" ? "Docling (PDF)" : "Markdown"}</td>
                 <td>{d.indexed ? `Yes (${d.chunks} chunks)` : "No"}</td>
               </tr>
             ))}

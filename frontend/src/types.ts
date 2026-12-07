@@ -206,6 +206,7 @@ export interface KbDocument {
   supersededOn: string | null;
   audience: string;
   sourceFile: string;
+  extractedWith: "markdown" | "docling";  // a PDF is read by Docling
   chunks: number;
   indexed: boolean;
 }

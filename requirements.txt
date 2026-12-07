@@ -7,6 +7,6 @@ pwdlib[argon2]
 python-dotenv
 python-multipart
 httpx
-pypdf
+docling            # PDF -> Markdown for AI-B (big: PyTorch). CPU-only install: see README
 cryptography
 pytest
