@@ -8,6 +8,7 @@ from pathlib import Path
 
 from backend.db import connect
 from scripts import ingest
+from scripts.seed_agents import seed as seed_agents
 from scripts.seed_demo import seed as seed_demo
 from scripts.seed_policies import seed as seed_policies
 from scripts.seed_users import seed as seed_users
@@ -31,10 +32,12 @@ async def main():
         # A teammate without pgvector can still run the journey; only AI-B needs it.
         print("SKIPPED vector.sql (is the pgvector extension installed?):", err)
         has_vectors = False
+    await run_sql_file("agents.sql")   # AI-C agents (needs no pgvector)
     await run_sql_file("seed.sql")
     await seed_users()      # demo accounts first: a policy needs its customer
     await seed_policies()
     await seed_demo()       # Neha's saved quote + claims CL-26-0388 / 0389 (PS 3.12)
+    await seed_agents()     # their bills and diagnoses, for the AI-C agents (scenarios 21, 22)
     if has_vectors:
         try:
             await ingest.main()   # AI-B documents (with LLM_PROVIDER=fake no model is needed)

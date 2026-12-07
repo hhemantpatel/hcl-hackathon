@@ -221,3 +221,56 @@ export interface AiLogRow {
   at: string;
   user: string;
 }
+
+// AI-C agents (pages/Agents.tsx). The shapes match backend/routers/agents.py.
+export interface AgentSwitch {
+  agent: string; // ALL, INTAKE, ELIGIBILITY or RENEWAL
+  enabled: boolean;
+}
+
+export interface AgentStep {
+  stepNo: number;
+  agent: string;
+  tool: string;
+  input: string; // JSON text, shown as it was stored
+  output: string;
+  status: "OK" | "BLOCKED";
+  guardrail: string | null; // G1 to G8
+  reason: string;
+  sources: string;
+  confidence: number | null;
+  at: string;
+  approver: string | null; // the person, on the step where a person decided
+}
+
+export interface AgentRun {
+  runId: number;
+  agent: string;
+  goal: string;
+  status: "RUNNING" | "DONE" | "BLOCKED" | "FAILED";
+  summary: string;
+  claimNo: string | null;
+  startedAt: string;
+  steps: AgentStep[];
+}
+
+export interface AgentProposal {
+  id: number;
+  claimNo: string;
+  policyNo: string;
+  member: string;
+  hospital: string;
+  estimate: string;
+  claimStatus: string;
+  decision: "APPROVE" | "REJECT";
+  amount: string | null;
+  reasons: string[];
+  sources: string;
+  confidence: number;
+  requiredRole: "CLAIMS_OFFICER" | "CLAIMS_MANAGER";
+  status: "PENDING" | "ACCEPTED" | "DISMISSED";
+  decidedNote: string | null;
+  decidedBy: string | null;
+  canAccept: boolean;
+  canDismiss: boolean;
+}

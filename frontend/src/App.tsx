@@ -29,6 +29,7 @@ import Plans from "./pages/Plans";
 import Proposal from "./pages/Proposal";
 import Register from "./pages/Register";
 import StaffDesk from "./pages/StaffDesk";
+import Agents from "./pages/Agents";
 
 // Pages with personal data (policies, claims, Ask) need login. A visitor is sent to Login,
 // and ?returnTo= brings them back to the page they wanted. The backend checks the token
@@ -83,7 +84,10 @@ export default function App() {
           <NavLink to="/plans">Plans</NavLink>
           <NavLink to="/ask">Ask SecureShield</NavLink>
           {staff ? (
-            <NavLink to="/staff">Staff desk</NavLink>
+            <>
+              <NavLink to="/staff">Staff desk</NavLink>
+              <NavLink to="/agents">AI agents</NavLink>
+            </>
           ) : (
             <>
               <NavLink to="/policies">My policies</NavLink>
@@ -123,6 +127,14 @@ export default function App() {
             element={
               <RequireLogin>
                 <StaffDesk />
+              </RequireLogin>
+            }
+          />
+          <Route
+            path="/agents"
+            element={
+              <RequireLogin>
+                <Agents />
               </RequireLogin>
             }
           />

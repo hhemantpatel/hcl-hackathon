@@ -41,7 +41,7 @@ API docs (Swagger): http://localhost:8001/docs. `reset_db` deletes all data firs
 |---|---|---|
 | neha.kulkarni@example.com | Customer | Main demo user, Pune 411013. Holds Care Plus POL-HF-25-001207 (wording 2025.1) |
 | priya.nair@example.com | Customer | Holds Family Shield POL-HF-25-003108, started 22 Oct 2025, so wording 2025.2 applies |
-| admin@secureshield.example | Admin | Staff desk: knowledge documents + AI audit log; sees staff-only documents in AI-B |
+| admin@secureshield.example | Admin | Staff desk: knowledge documents + AI audit log; sees staff-only documents in AI-B; runs and pauses the AI agents but never decides a claim |
 | underwriter@secureshield.example | Underwriter | Staff desk: accept or decline REFERRED proposals |
 | claims.officer@secureshield.example | Claims officer | Decides claims up to INR 1,00,000 (CL-26-0389, INR 90,000) |
 | claims.manager@secureshield.example | Senior claims manager | Decides claims above INR 1,00,000 too (CL-26-0388, INR 1,25,000) |
@@ -65,6 +65,7 @@ Sandbox KYC OTP: `123456` (no SMS is sent). Payment needs KYC Verified; the seed
 | AI-A plan advisor (H1-H7) | `backend/routers/advisor.py` (`POST /api/ai/advisor`) | `pages/Advisor.tsx` in the floating panel `FloatingAdvisor.tsx` | Hemant |
 | Home sections, alerts bell, phone menu | | `pages/HomeSections.tsx`, `Alerts.tsx`, `App.tsx` | Hemant |
 | AI-B knowledge assistant (I1-I7); PDFs read with Docling | `backend/routers/knowledge.py` (`POST /api/ai/knowledge/ask`), `scripts/ingest.py`, `docs/kb/` | `pages/Ask.tsx` | Hemant |
+| AI-C agents (stretch, 3.9): orchestrator + intake, eligibility and renewal agents, guardrails G1-G8, approval queue, audit trail, kill switch | `backend/agents.py` (the gate `call_tool`, the tools, the agents), `backend/routers/agents.py` (`/api/agents/*`), `database/agents.sql`, `scripts/seed_agents.py`; an accepted proposal goes through `apply_decision` in `routers/staff.py` | `pages/Agents.tsx` | Hemant |
 | Model access (one place) | `backend/llm.py` | | Hemant |
 | Visitor call limit on AI routes | `backend/limits.py` | | Hemant |
 | Settings, rules as numbers | `backend/config.py`, `.env` | `frontend/src/config.ts` | all |
@@ -102,8 +103,8 @@ selection (SS-B5). A saved quote stores every part of the price and stays valid 
 | Folder | What |
 |---|---|
 | `backend/` | FastAPI app: `main.py`, `db.py`, `config.py`, `security.py`, `pan.py`, `llm.py`, `premium.py`, `underwriting.py`, `limits.py`; one router per feature in `routers/` |
-| `database/` | `schema.sql` (tables, constraints), `vector.sql` (AI-B tables, pgvector), `seed.sql` (plans, rating tables, add-ons) |
-| `scripts/` | `reset_db.py` (one-step reset), `seed_users.py`, `seed_policies.py`, `ingest.py` (AI-B documents) |
+| `database/` | `schema.sql` (tables, constraints), `vector.sql` (AI-B tables, pgvector), `seed.sql` (plans, rating tables, add-ons), `agents.sql` (AI-C tables, append-only agent log) |
+| `scripts/` | `reset_db.py` (one-step reset), `seed_users.py`, `seed_policies.py`, `seed_agents.py` (bills for the agent demo), `ingest.py` (AI-B documents) |
 | `frontend/` | React + TypeScript: `src/api.ts` = every backend call, one file per page in `src/pages/` |
 | `docs/` | `ARCHITECTURE.md` (diagram, data model, decisions, safety notes), `AI_EVIDENCE.md` (prompts + real samples), `TEST_EVIDENCE.md` (test run, error messages, timings), `DEMO_SCRIPT.md`, `kb/` (approved documents) |
 | `tests/` | pytest |
@@ -126,17 +127,38 @@ message, payment blocked until KYC is verified); it puts the demo claims back af
 login by email or mobile with one error message, another customer's claim giving 404, and a claim
 from raise to "documents complete". It gives its claim number back, so the demo claim stays CL-26-0390.
 
+`tests/test_agents.py` checks AI-C: scenario 21 (proposal of INR 1,12,500 for the senior manager,
+claim still open), scenario 22 (an agent that tries to approve is blocked by G4), the other guardrails
+(G1 allow-list, G3 step limit and forbidden tools, G8 kill switch, the log that cannot be edited), who may
+accept a proposal, and the intake and renewal agents. The agent log is append-only on purpose, so test
+runs leave extra rows in it until the next `reset_db`.
+
+## AI-C agents: how to demo scenarios 21 and 22
+Sign in as `claims.manager@secureshield.example`, open **AI agents**, claim `CL-26-0388`:
+1. **Eligibility: review claim** puts a proposal in the approval queue: pay INR 1,12,500 (INR 1,25,000
+   minus INR 12,500 consumables), with reasons, the wording version it read, a confidence, and the
+   note that the senior claims manager must decide. The claim is still open: nothing is paid.
+2. **Accept** (as the manager) decides the claim through the same function as the staff desk and logs
+   who decided. The claims officer sees the proposal but cannot accept it (403).
+3. **Guardrail test: agent tries to approve** is blocked, logged with G4 and shown in the timeline.
+The agents are fixed Python steps, not a free-running model: every tool call goes through one gate
+(`call_tool`) that checks the kill switch, the forbidden tools, the allow-list and the step limit.
+AI-B's search is the only knowledge source. Confidence is the similarity of the weakest passage the
+proposal relied on (facts straight from the database count as 1.00), so it is not the PS example's 0.92.
+
 ## Known limitations
 - Payment is a sandbox; KYC and OTP are simulated (fixed OTP 123456, PAN checked against the registration, not the tax department).
 - Online quotes cover self, self + spouse, or both with up to two children (the four PS family types); other families are told to call.
 - The visitor call limit is kept in memory (one server process; resets on restart).
 - Local 3B model: answers are short and literal; numbers are checked in code.
-- Not built: motor insurance (SS-B6), monthly payment (SS-C6), AI-C agents (stretch).
+- Not built: motor insurance (SS-B6), monthly payment (SS-C6), the optional AI-C service agent and the PS median-bill referral example (CL-26-0392).
+- Eligibility agent checks policy status, the pre-existing waiting period, consumables and the sum insured. Other wording rules (for example an initial 30-day wait) are left to the person who decides.
+- If the knowledge base has no passage for a rule, the agent writes "no proposal" and a person reviews the claim; it never guesses.
 
 ## Assumptions
 DEMO_TODAY = 26 Nov 2026 (so dates match the PS); a child is under 18 for the family factor;
 free-look = 30 days counting the start day; premiums are paid yearly (one `installments` row per
-paid policy year); demo mobile numbers, PANs and Priya's date of birth are invented.
+paid policy year); demo mobile numbers, PANs and Priya's date of birth are invented. For the agents, the bill lines of CL-26-0388 and CL-26-0389 (only the INR 1,25,000 total and the INR 12,500 consumables come from the PS), the diagnoses, and Priya's knee condition as a declared pre-existing condition are synthetic (`scripts/seed_agents.py`); a claim from the claim form has no diagnosis, so the eligibility agent asks a person to review it.
 
 ## Sources
 All plans, rates, people and documents are the synthetic test data of the PS (section 3.12); the

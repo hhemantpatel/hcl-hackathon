@@ -35,3 +35,8 @@ AI_TIMEOUT_SECONDS = 15   # never let the demo hang on a slow model
 # one person cannot flood the model. Logged-in users are not capped (their calls carry their id).
 VISITOR_AI_CALLS = int(os.getenv("VISITOR_AI_CALLS", "30"))   # calls allowed ...
 VISITOR_AI_WINDOW_SECONDS = 3600                                # ... per hour
+
+# AI-C agents (PS 3.9, guardrail G3): hard limits so an agent can never run away.
+AGENT_MAX_STEPS = 6            # tool calls per run (G3)
+AGENT_TIMEOUT_SECONDS = 20     # a whole run must finish within this time (G3)
+RENEWAL_REMINDER_DAYS = 30     # the renewal agent reminds policies that expire within 30 days

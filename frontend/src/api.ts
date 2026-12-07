@@ -8,6 +8,9 @@
 import { getToken } from "./auth";
 import { API_URL } from "./config";
 import type {
+  AgentProposal,
+  AgentRun,
+  AgentSwitch,
   Addon,
   AdvisorResponse,
   AiLogRow,
@@ -222,3 +225,15 @@ export function uploadClaimDocument(claimNo: string, docType: string, file: File
   form.append("file", file);
   return request<ClaimDetail>(`/api/claims/${claimNo}/documents/${docType}`, {method: "POST", body: form});
 }
+
+// AI-C agents (pages/Agents.tsx). Staff only: the server checks the role (403 otherwise).
+export const getAgentSwitches = () => request<{switches: AgentSwitch[]}>("/api/agents/status");
+export const setAgentSwitch = (agent: string, enabled: boolean) =>
+  request<AgentSwitch>("/api/agents/switch", {method: "POST", body: JSON.stringify({agent, enabled})});
+export const runAgent = (goal: string, claimNo: string | null) =>
+  request<AgentRun>("/api/agents/run", {method: "POST", body: JSON.stringify({goal, claimNo})});
+export const listAgentRuns = () => request<AgentRun[]>("/api/agents/runs");
+export const listAgentProposals = () => request<AgentProposal[]>("/api/agents/proposals");
+export const decideAgentProposal = (id: number, action: "ACCEPT" | "DISMISS", note: string) =>
+  request<{proposalId: number; status: string}>(`/api/agents/proposals/${id}/decide`,
+    {method: "POST", body: JSON.stringify({action, note})});

@@ -5,7 +5,7 @@ An online health-insurance marketplace (PS Use Case 2): quote, compare, propose,
 claims, plus two careful AI features. AI-A turns a customer's sentence into a ranked shortlist;
 AI-B answers policy questions only from approved, versioned documents, with sources. Premiums,
 underwriting, access and versions are decided in code; the model only reads and writes text,
-and every output is validated.
+and every output is validated. Stretch AI-C agents only propose; a person decides.
 
 ## 2. Tools, models and key libraries
 React + TypeScript (Vite), FastAPI, psycopg 3 (raw SQL), PostgreSQL + pgvector, Ollama with

@@ -142,43 +142,51 @@ async def claims_queue(user=Depends(get_current_user)):
 
 @router.post("/claims/{claim_no}/decision")
 async def decide_claim(claim_no: str, body: ClaimDecision, user=Depends(get_current_user)):
+    async with await connect() as conn:
+        return await apply_decision(conn, user, claim_no, body.decision, body.approvedAmount, body.note)
+
+
+async def apply_decision(conn, user, claim_no, decision, approved_amount, note):
+    # The ONE place where a claim becomes APPROVED or REJECTED, with every authority rule.
+    # The staff desk calls it directly; the AI-C approval queue (routers/agents.py) calls it too,
+    # so an accepted agent proposal passes exactly the same checks as a person's own decision.
+    # It runs inside the caller's transaction (conn), so the caller can do more work atomically.
     if user["role"] not in CLAIMS_STAFF:
         raise HTTPException(403, "Claims staff only")
-    async with await connect() as conn:
-        # FOR UPDATE: the claim cannot be decided twice, or change while we decide.
-        cur = await conn.execute(
-            "SELECT c.id, c.status, c.estimate, p.sum_insured FROM claims c"
-            " JOIN policies p ON p.id = c.policy_id WHERE c.claim_no = %s FOR UPDATE OF c",
-            (claim_no,))
-        claim = await cur.fetchone()
-        if claim is None:
-            raise HTTPException(404, "Claim not found")
-        if claim["status"] == "DECIDED":
-            raise HTTPException(409, "This claim is already decided")
-        if claim["status"] not in READY_FOR_DECISION:
-            raise HTTPException(409, "The file is not complete: documents are still due")
-        # The authority rule lives here on the server; the hidden button on the page is only UX.
-        if user["role"] == "CLAIMS_OFFICER" and claim["estimate"] > OFFICER_LIMIT:
-            raise HTTPException(403, "Above your authority of INR 1,00,000: a senior claims manager must decide")
+    # FOR UPDATE: the claim cannot be decided twice, or change while we decide.
+    cur = await conn.execute(
+        "SELECT c.id, c.status, c.estimate, p.sum_insured FROM claims c"
+        " JOIN policies p ON p.id = c.policy_id WHERE c.claim_no = %s FOR UPDATE OF c",
+        (claim_no,))
+    claim = await cur.fetchone()
+    if claim is None:
+        raise HTTPException(404, "Claim not found")
+    if claim["status"] == "DECIDED":
+        raise HTTPException(409, "This claim is already decided")
+    if claim["status"] not in READY_FOR_DECISION:
+        raise HTTPException(409, "The file is not complete: documents are still due")
+    # The authority rule lives here on the server; the hidden button on the page is only UX.
+    if user["role"] == "CLAIMS_OFFICER" and claim["estimate"] > OFFICER_LIMIT:
+        raise HTTPException(403, "Above your authority of INR 1,00,000: a senior claims manager must decide")
 
-        amount = None
-        if body.decision == "APPROVE":
-            amount = body.approvedAmount or claim["estimate"]
-            if amount > claim["estimate"]:
-                raise HTTPException(422, "The approved amount cannot be more than the amount claimed")
-            if amount > claim["sum_insured"]:
-                raise HTTPException(422, "The approved amount cannot be more than the sum insured")
+    amount = None
+    if decision == "APPROVE":
+        amount = approved_amount or claim["estimate"]
+        if amount > claim["estimate"]:
+            raise HTTPException(422, "The approved amount cannot be more than the amount claimed")
+        if amount > claim["sum_insured"]:
+            raise HTTPException(422, "The approved amount cannot be more than the sum insured")
 
-        decision = "APPROVED" if body.decision == "APPROVE" else "REJECTED"
-        await conn.execute(
-            "UPDATE claims SET status = 'DECIDED', decision = %s, approved_amount = %s,"
-            " decision_note = %s, decided_by = %s, decided_on = %s WHERE id = %s",
-            (decision, amount, body.note, user["id"], DEMO_TODAY, claim["id"]))
-        await conn.execute(
-            "INSERT INTO audit_log (user_id, action, entity, entity_id, detail)"
-            " VALUES (%s, %s, 'claim', %s, %s)",
-            (user["id"], "CLAIM_" + decision, claim["id"], body.note))
-    return {"claimNo": claim_no, "status": "DECIDED", "decision": decision,
+    result = "APPROVED" if decision == "APPROVE" else "REJECTED"
+    await conn.execute(
+        "UPDATE claims SET status = 'DECIDED', decision = %s, approved_amount = %s,"
+        " decision_note = %s, decided_by = %s, decided_on = %s WHERE id = %s",
+        (result, amount, note, user["id"], DEMO_TODAY, claim["id"]))
+    await conn.execute(
+        "INSERT INTO audit_log (user_id, action, entity, entity_id, detail)"
+        " VALUES (%s, %s, 'claim', %s, %s)",
+        (user["id"], "CLAIM_" + result, claim["id"], note))
+    return {"claimNo": claim_no, "status": "DECIDED", "decision": result,
             "approvedAmount": f"{amount:.2f}" if amount else None}   # money as a string, 2 decimals
 
 

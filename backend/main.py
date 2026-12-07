@@ -5,6 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from backend.limits import limit_visitor_ai_calls
 from backend.routers import (
     advisor,
+    agents,
     auth,
     claims,
     knowledge,
@@ -39,6 +40,7 @@ app.include_router(payments.router)   # Abhishek
 app.include_router(policies.router)   # Abhishek
 app.include_router(claims.router)     # Harshita
 app.include_router(staff.router)      # Hemant (staff roles, stretch)
+app.include_router(agents.router)     # Hemant (AI-C agents, stretch)
 # The two AI routers also get the visitor call limit (backend/limits.py):
 # FastAPI runs limit_visitor_ai_calls before every route in them.
 ai_limit = [Depends(limit_visitor_ai_calls)]
