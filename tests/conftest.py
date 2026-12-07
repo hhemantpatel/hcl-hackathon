@@ -4,6 +4,7 @@ Run from the app/ folder:  python -m pytest -q
 Needs the local database with the documents loaded (scripts.reset_db, then scripts.ingest).
 No model is needed: LLM_PROVIDER=fake, and a test replaces the model where it needs a reply.
 """
+import asyncio
 import os
 
 os.environ["LLM_PROVIDER"] = "fake"  # set before the app loads; llm.py reads it on every call
@@ -22,7 +23,9 @@ from backend.security import create_access_token
 def client():
     # TestClient sends requests straight to our app, without starting a server.
     limits.recent_calls.clear()  # every test starts with a fresh visitor allowance
-    return TestClient(app)
+    # SelectorEventLoop: psycopg's async mode cannot run on Windows' default (Proactor) loop.
+    # Harmless on Mac/Linux, where it is the default anyway.
+    return TestClient(app, backend_options={"loop_factory": asyncio.SelectorEventLoop})
 
 
 @pytest.fixture
