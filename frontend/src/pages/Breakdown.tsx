@@ -1,11 +1,15 @@
-// Owner: Vaibhav. Premium breakdown (PS 3.5 module C, SS-C1, SS-C2, SS-C3).
+// Owner: Vaibhav. Premium breakdown, add-ons and "Buy this plan" (PS 3.5 module C, SS-C1..C5, SS-B5).
 // URL: /breakdown?planId=BG-FS&cover=1000000&ages=35,33,6[&addons=OPD,CRITICAL_ILLNESS]
-// (the same link the AI-A advisor's "Get quote" button opens). Public: no login needed.
+// (the same link the AI-A advisor's "Get quote" button opens). Public: no login needed to look.
 // Every number comes from POST /api/quotes/preview; the browser never calculates a price.
+// Ticking an add-on changes the URL, which triggers a new preview (any change recalculates).
+// "Buy this plan": a visitor logs in first and comes back to this same URL (same plan, members,
+// cover, add-ons); then the quote is saved (POST /api/quotes) and the proposal page opens.
 import { useEffect, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
-import { previewQuote } from "../api";
-import type { QuoteBreakdown } from "../types";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { getAddons, previewQuote, saveQuote } from "../api";
+import { isLoggedIn } from "../auth";
+import type { Addon, QuoteBreakdown } from "../types";
 
 function rupees(amount: number): string {
   return "INR " + amount.toLocaleString("en-IN");
@@ -31,11 +35,74 @@ function describeFamily(familyType: string): string {
 }
 
 export default function Breakdown() {
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
+  const navigate = useNavigate();
+  const location = useLocation();
   const planId = params.get("planId") ?? "";
   const cover = params.get("cover") ?? "";
   const ages = params.get("ages") ?? "";
   const addons = params.get("addons") ?? "";
+  const chosenAddons = addons.split(",").filter((code) => code !== "");
+
+  // ----- the add-on list (from the addons table) for the tick boxes; loaded once -----
+  const [addonOptions, setAddonOptions] = useState<Addon[]>([]);
+  useEffect(() => {
+    let ignore = false;
+    getAddons()
+      .then((list) => {
+        if (!ignore) setAddonOptions(list);
+      })
+      .catch(() => {
+        // No list = no tick boxes; the breakdown itself still works.
+      });
+    return () => {
+      ignore = true;
+    };
+  }, []);
+
+  function toggleAddon(code: string) {
+    const picked = chosenAddons.includes(code)
+      ? chosenAddons.filter((c) => c !== code)
+      : [...chosenAddons, code];
+    // keep the list order of the tick boxes, so the same choice always gives the same URL
+    const ordered = addonOptions.map((a) => a.code).filter((c) => picked.includes(c));
+    setParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        if (ordered.length > 0) next.set("addons", ordered.join(","));
+        else next.delete("addons");
+        return next;
+      },
+      { replace: true },
+    );
+  }
+
+  // ----- Buy this plan: login if needed (and come back here), save the quote, open the proposal -----
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const loginLink = `/login?returnTo=${encodeURIComponent(location.pathname + location.search)}`;
+
+  async function handleBuy() {
+    if (saving) return; // ignore a double click while we wait
+    if (!isLoggedIn()) {
+      navigate(loginLink); // login brings the customer back to this exact URL
+      return;
+    }
+    setSaving(true);
+    setSaveError(null);
+    try {
+      const saved = await saveQuote({
+        planId,
+        cover: Number(cover),
+        members: ages.split(",").map(Number),
+        addons: chosenAddons,
+      });
+      navigate(`/proposal?quoteId=${saved.quoteId}`);
+    } catch (err) {
+      setSaveError(err instanceof Error ? err.message : "Could not save the quote");
+      setSaving(false);
+    }
+  }
 
   // The last answer from the API, tagged with the request it answers.
   // "Loading" = the URL asks for something newer than what we have; it is derived, not stored.
@@ -145,6 +212,43 @@ export default function Breakdown() {
               </tr>
             </tbody>
           </table>
+
+          {addonOptions.length > 0 && (
+            <fieldset className="addons">
+              <legend>Optional add-ons (yearly)</legend>
+              {addonOptions.map((addon) => (
+                <label key={addon.code} className="addon-tick">
+                  <input
+                    type="checkbox"
+                    checked={chosenAddons.includes(addon.code)}
+                    onChange={() => toggleAddon(addon.code)}
+                    disabled={saving}
+                  />
+                  {addon.name} <span className="muted">+ {rupees(addon.price)}</span>
+                </label>
+              ))}
+            </fieldset>
+          )}
+
+          <div className="buy">
+            <button type="button" className="btn" onClick={handleBuy} disabled={saving || loading}>
+              {saving
+                ? "Saving your quote..."
+                : isLoggedIn()
+                  ? `Buy this plan for ${rupees(quote.total)} a year`
+                  : "Log in to buy this plan"}
+            </button>
+            {!isLoggedIn() && (
+              <p className="muted">
+                You'll come straight back to this plan with the same members, cover and add-ons.
+              </p>
+            )}
+            {saveError && (
+              <p className="error" role="alert">
+                {saveError} {saveError.toLowerCase().includes("log in") && <Link to={loginLink}>Log in</Link>}
+              </p>
+            )}
+          </div>
 
           <p className="disclaimer">
             Calculated by SecureShield's premium engine from the insurer's rating table. The price

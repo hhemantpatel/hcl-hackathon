@@ -30,6 +30,33 @@ export interface PlanListResponse {
   notOffered: { planId: string; planName: string }[]; // e.g. Premier Health at 5 lakh
 }
 
+// Search, filters and sort for GET /api/plans (all run in one SQL query on the server)
+export type PlanSort = "premium" | "premium_desc" | "wait" | "hospitals" | "claims";
+
+export interface PlanFilters {
+  q?: string;
+  noCopay?: boolean;
+  maternity?: boolean;
+  maxPremium?: number;
+  sort?: PlanSort;
+}
+
+// GET /api/plans/compare: annualPremium is null without members + cover, or if not offered
+export type ComparePlan = Omit<PlanCard, "annualPremium"> & { annualPremium: number | null };
+
+export interface CompareResponse {
+  members: number[] | null;
+  cover: number | null;
+  plans: ComparePlan[];
+}
+
+// GET /api/addons
+export interface Addon {
+  code: string;
+  name: string;
+  price: number;
+}
+
 export interface QuoteRequest {
   planId: string;
   members: number[];
@@ -63,6 +90,13 @@ export interface QuoteBreakdown {
   taxes: number;
   total: number;
   monthlyEquivalent: number;
+}
+
+// POST /api/quotes (login required): the breakdown plus the saved quote's ids
+export interface SavedQuote extends QuoteBreakdown {
+  quoteId: number; // the proposal page opens /proposal?quoteId=<this>
+  quoteRef: string; // e.g. "FS-10L-2026-0001"
+  validTill: string; // ISO date, DEMO_TODAY + 7 days
 }
 
 // ---------- AI-B knowledge assistant (Hemant): POST /api/ai/knowledge/ask ----------
