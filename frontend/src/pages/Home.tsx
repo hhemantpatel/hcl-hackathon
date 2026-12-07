@@ -1,22 +1,119 @@
-// Owner: Vaibhav (quick quote). For now it also shows whether the API is reachable.
-import { useEffect, useState } from "react";
-import { getHealth } from "../api";
+// Owner: Vaibhav. Quick quote (PS 3.4, SS-B1): a visitor gets prices first, no login, no personal data.
+// The form only collects ages and cover, then opens /plans?ages=35,33,6&cover=1000000.
+// The family travels in the URL, so it survives a refresh, the back button and the login detour (SS-B5).
+import { useState, type FormEvent } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
+
+// Cover amounts the plans are sold at (PS 3.12 base table). The backend checks the value again.
+const COVERS = [
+  { value: 500000, label: "INR 5 lakh" },
+  { value: 1000000, label: "INR 10 lakh" },
+  { value: 2000000, label: "INR 20 lakh" },
+];
+
+// "6, 4" -> [6, 4]; null if any part is not a whole number from 0 to 120.
+function parseAgeList(text: string): number[] | null {
+  const parts = text.split(",").map((p) => p.trim()).filter((p) => p !== "");
+  const ages = parts.map(Number);
+  return ages.every((a) => Number.isInteger(a) && a >= 0 && a <= 120) ? ages : null;
+}
 
 export default function Home() {
-  const [apiStatus, setApiStatus] = useState("checking...");
-  const [error, setError] = useState("");
+  const navigate = useNavigate();
+  // "Change details" on the plans page comes back here with the old values in the URL.
+  const [params] = useSearchParams();
+  const previous = (params.get("ages") ?? "").split(",").filter((a) => a !== "");
 
-  // Runs once when the page opens: ask the backend GET /health.
-  useEffect(() => {
-    getHealth()
-      .then((h) => setApiStatus(h.status))
-      .catch((e: unknown) => setError(e instanceof Error ? e.message : "Cannot reach the API"));
-  }, []);
+  const [selfAge, setSelfAge] = useState(previous[0] ?? "");
+  const [spouseAge, setSpouseAge] = useState(previous[1] ?? "");
+  const [childAges, setChildAges] = useState(previous.slice(2).join(", "));
+  const [cover, setCover] = useState(params.get("cover") ?? "1000000");
+  const [error, setError] = useState<string | null>(null);
+
+  function handleSubmit(event: FormEvent) {
+    event.preventDefault();
+    const self = Number(selfAge);
+    if (!Number.isInteger(self) || self < 18 || self > 120) {
+      setError("Your age must be a whole number, 18 or more.");
+      return;
+    }
+    const spouse = spouseAge.trim() === "" ? [] : parseAgeList(spouseAge);
+    const children = parseAgeList(childAges);
+    if (spouse === null || children === null) {
+      setError("Ages must be whole numbers between 0 and 120, e.g. 6, 4.");
+      return;
+    }
+    const ages = [self, ...spouse, ...children];
+    if (ages.length > 6) {
+      setError("At most 6 members can be insured on one plan.");
+      return;
+    }
+    setError(null);
+    navigate(`/plans?ages=${ages.join(",")}&cover=${cover}`);
+  }
 
   return (
     <div>
-      <h2>Home</h2>
-      {error ? <p className="error">API: {error}</p> : <p>API: {apiStatus}</p>}
+      <h2>Health insurance for your family</h2>
+      <p className="muted">
+        See exact yearly premiums from four insurers in seconds. No login and no personal details
+        needed to get a quote.
+      </p>
+
+      <form onSubmit={handleSubmit} className="card quick-quote" noValidate>
+        <h3>Quick quote</h3>
+        <div className="form-row">
+          <label>
+            Your age
+            <input
+              type="number"
+              min={18}
+              max={120}
+              value={selfAge}
+              onChange={(e) => setSelfAge(e.target.value)}
+              placeholder="35"
+              required
+            />
+          </label>
+          <label>
+            Spouse's age <span className="muted">(optional)</span>
+            <input
+              type="number"
+              min={18}
+              max={120}
+              value={spouseAge}
+              onChange={(e) => setSpouseAge(e.target.value)}
+              placeholder="33"
+            />
+          </label>
+        </div>
+        <label>
+          Children's ages <span className="muted">(optional, separated by commas)</span>
+          <input
+            type="text"
+            inputMode="numeric"
+            value={childAges}
+            onChange={(e) => setChildAges(e.target.value)}
+            placeholder="6"
+          />
+        </label>
+        <label>
+          Cover amount (sum insured)
+          <select value={cover} onChange={(e) => setCover(e.target.value)}>
+            {COVERS.map((c) => (
+              <option key={c.value} value={c.value}>
+                {c.label}
+              </option>
+            ))}
+          </select>
+        </label>
+
+        {error && <p className="error">{error}</p>}
+
+        <button type="submit" className="btn">
+          See plans and prices
+        </button>
+      </form>
     </div>
   );
 }
