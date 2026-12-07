@@ -35,3 +35,9 @@ INSERT INTO addons (code, name, price) VALUES
 ('CRITICAL_ILLNESS', 'Critical illness cover', 2300),
 ('PERSONAL_ACCIDENT', 'Personal accident cover', 650),
 ('OPD', 'Outpatient (OPD) cover', 1400);
+
+-- Effective wording catalogue for policy issuance (independent of the optional vector index).
+INSERT INTO policy_wordings(plan_id,effective_date,version) VALUES
+('OR-CP','2025-01-01','2025.1'), ('BG-FS','2025-01-01','2025.2'),
+('BG-FS','2026-04-01','2026.1'), ('OR-CB','2026-01-01','demo.1'),
+('HL-PH','2026-01-01','demo.1');

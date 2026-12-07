@@ -1,0 +1,7 @@
+.issued-policy dl {display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:.75rem}
+.issued-policy dt {color:var(--muted);font-size:.875rem}
+.issued-policy dd {margin:0}
+@media print {
+  .nav,.container>h1,.container>p,.policy-actions,.issued-policy:not(.print-policy){display:none!important}
+  .issued-policy {border:0;break-inside:avoid}
+}
