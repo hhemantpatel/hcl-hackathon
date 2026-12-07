@@ -200,3 +200,20 @@ def test_priya_gets_wording_in_force_at_her_start_date(client, monkeypatch, priy
     visitor = client.post(ASK_URL, json={**question, "planId": "BG-FS"}).json()
     assert visitor["sources"][0]["version"] == "2026.1"
     assert "24 months" in visitor["answer"]
+
+
+def test_missing_number_is_added_back():
+    # Scenario 16: the model copied only the first rule of the chunk. Code must add back the
+    # sentence with the 30-day initial waiting period, and only sentences about the question.
+    chunk = {"content": "Conditions you declared at purchase are covered after 24 months of continuous "
+                        "cover. An initial waiting period of 30 days applies to illness claims. It does "
+                        "not apply to accidents. This wording applies to Family Shield policies that "
+                        "started on or after 1 April 2026."}
+    model_answer = "Conditions you declared at purchase are covered after 24 months of continuous cover."
+
+    answer = knowledge.add_missing_numbers(
+        model_answer, "What is the waiting period for existing conditions on my plan?", [chunk])
+
+    assert "30 days" in answer
+    assert answer.count("24 months") == 1   # already there: not added twice
+    assert "April 2026" not in answer        # not about the question: left out
