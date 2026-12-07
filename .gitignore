@@ -1,0 +1,18 @@
+# secrets and local config
+.env
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+# Node / frontend
+node_modules/
+dist/
+# local databases, logs, editor files
+*.db
+*.log
+.vscode/
+.idea/
+# data and files we do not push (document the download link in README instead)
+uploads/
+data/
