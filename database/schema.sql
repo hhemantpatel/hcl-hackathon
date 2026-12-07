@@ -5,7 +5,7 @@
 
 -- reset: drop in reverse order of dependencies (CASCADE also drops the indexes)
 DROP TABLE IF EXISTS kb_chunks, kb_documents, ai_logs, audit_log, claim_documents, claims,
-  policy_members, policies, payments, proposal_members, proposals, quotes, addons,
+  installments, policy_members, policies, payments, proposal_members, proposals, quotes, addons,
   rating_factors, rating_base, plans, customer_profiles, users CASCADE;
 
 -- ===== Harshita: users and KYC ======================================================
@@ -152,6 +152,30 @@ CREATE TABLE policy_members (
     dob DATE NOT NULL,
     relationship VARCHAR(20) NOT NULL
 );
+
+-- installments: the premium of each policy YEAR (year 1, 2, 3 ...), one row per year.
+-- Year N is due on due_date (first day of that year); its cover runs to due_date + 1 year - 1 day.
+-- Only states a route sets are stored. "Overdue" / "in the 30-day grace period" are worked
+-- out in SQL from DEMO_TODAY (status = 'DUE' AND due_date < today ...), never stored.
+-- Write rules (same transaction as the main change):
+--   issue a policy    -> year 1 'PAID' (payment_id = the purchase) + year 2 'DUE' (start_date + 1 year)
+--   pay a renewal     -> year N 'DUE' -> 'PAID', add year N+1 'DUE', move policies.end_date
+--   free-look cancel  -> the policy's 'DUE' rows -> 'CANCELLED'
+-- policies.start_date never moves at renewal: waiting periods and the wording version count from it.
+CREATE TABLE installments (
+    id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    policy_id INTEGER NOT NULL REFERENCES policies (id),
+    policy_year INTEGER NOT NULL CHECK (policy_year >= 1),
+    due_date DATE NOT NULL,
+    amount NUMERIC(12, 2) NOT NULL CHECK (amount > 0),  -- for a DUE year: the expected premium
+    status VARCHAR(10) NOT NULL DEFAULT 'DUE' CHECK (status IN ('DUE', 'PAID', 'CANCELLED')),
+    paid_at TIMESTAMPTZ,
+    payment_id INTEGER UNIQUE REFERENCES payments (id),  -- NULL for years paid before our system
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    UNIQUE (policy_id, policy_year),                     -- a year can never be listed twice
+    CHECK ((status = 'PAID') = (paid_at IS NOT NULL))    -- PAID always has a date, DUE never has one
+);
+CREATE INDEX ix_installments_due ON installments (due_date);  -- "renewals due in the next 30 days"
 
 -- ===== Harshita: claims =============================================================
 CREATE TABLE claims (
