@@ -5,7 +5,7 @@
 
 -- reset: drop in reverse order of dependencies (CASCADE also drops the indexes)
 DROP TABLE IF EXISTS kb_chunks, kb_documents, ai_logs, audit_log, claim_documents, claims,
-  policy_members, policies, payments, proposal_members, proposals, quotes, addons,
+  installments, policy_members, policies, payments, proposal_members, proposals, quotes, addons,
   rating_factors, rating_base, plans, customer_profiles, users CASCADE;
 
 -- ===== Harshita: users and KYC ======================================================
@@ -151,6 +151,24 @@ CREATE TABLE policy_members (
     name VARCHAR(200) NOT NULL,
     dob DATE NOT NULL,
     relationship VARCHAR(20) NOT NULL
+);
+
+-- installments: one row per PAID policy year (the premium is paid yearly, PS 3.12).
+-- A row is added only when that year's premium is paid, so a new policy has exactly 1 row:
+--   issue a policy  -> INSERT year 1 (same transaction as the policy INSERT)
+--   pay a renewal   -> INSERT the next year, and move policies.end_date to its year_end
+-- Renewal due date = policies.end_date + 1 day; the 30-day grace period counts from there.
+-- policies.start_date never moves at renewal: waiting periods and the wording version count from it.
+CREATE TABLE installments (
+    id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    policy_id INTEGER NOT NULL REFERENCES policies (id),
+    policy_year INTEGER NOT NULL CHECK (policy_year >= 1),  -- 1, 2, 3 ...
+    year_start DATE NOT NULL,                            -- cover for this year: year_start .. year_end
+    year_end DATE NOT NULL CHECK (year_end > year_start),
+    amount NUMERIC(12, 2) NOT NULL CHECK (amount > 0),
+    paid_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    payment_id INTEGER UNIQUE REFERENCES payments (id),  -- NULL only for years paid before our system
+    UNIQUE (policy_id, policy_year)                      -- a year can never be paid twice
 );
 
 -- ===== Harshita: claims =============================================================

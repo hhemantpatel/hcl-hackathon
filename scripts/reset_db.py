@@ -1,12 +1,13 @@
 """Reset the database to the demo state in one step (PS 3.10: a seed script resets demo data).
 
 Run from the repo root:  python -m scripts.reset_db
-It drops and recreates every table, then loads the seed data.
+It drops and recreates every table, loads the seed data, then the AI-B documents.
 """
 import asyncio
 from pathlib import Path
 
 from backend.db import connect
+from scripts import ingest
 
 DATABASE_DIR = Path(__file__).resolve().parent.parent / "database"
 
@@ -22,10 +23,17 @@ async def main():
     await run_sql_file("schema.sql")
     try:
         await run_sql_file("vector.sql")
+        has_vectors = True
     except Exception as err:
         # A teammate without pgvector can still run the journey; only AI-B needs it.
         print("SKIPPED vector.sql (is the pgvector extension installed?):", err)
+        has_vectors = False
     await run_sql_file("seed.sql")
+    if has_vectors:
+        try:
+            await ingest.main()   # AI-B documents (with LLM_PROVIDER=fake no model is needed)
+        except Exception as err:
+            print("SKIPPED documents (is Ollama running? or set LLM_PROVIDER=fake):", err)
     print("database ready")
 
 
