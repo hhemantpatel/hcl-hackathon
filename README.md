@@ -46,8 +46,8 @@ Sandbox payment: a UPI id ending `@okbank` succeeds, `@fail` is rejected.
 | Feature (PS) | Backend | Frontend | Owner |
 |---|---|---|---|
 | Register, login, KYC, PAN mask (A1-A4) | `backend/routers/auth.py`, `security.py`, `pan.py` | `pages/Register.tsx`, `pages/Login.tsx` | Harshita |
-| Plans, compare (B1-B3) | `backend/routers/plans.py` | `pages/Plans.tsx`, `pages/Compare.tsx` | Vaibhav |
-| Quote + premium breakdown (C1-C3) | `backend/routers/quotes.py`, `backend/premium.py` | `pages/Breakdown.tsx` | Vaibhav |
+| Quick quote, plans, search, filters, compare, popular label (B1-B5) | `backend/routers/plans.py` (`/api/plans`, `/api/plans/compare`) | `pages/Home.tsx`, `pages/Plans.tsx`, `pages/Compare.tsx` | Vaibhav |
+| Premium engine, breakdown, add-ons, saved quote (C1-C5) | `backend/premium.py`, `backend/routers/quotes.py` (`/api/quotes/preview`, `/api/quotes`, `/api/addons`) | `pages/Breakdown.tsx` | Vaibhav |
 | Proposal + underwriting (D1-D3) | `backend/routers/proposals.py` (`/api/proposals`), `backend/underwriting.py` | `pages/Proposal.tsx`, `pages/UwResult.tsx` | Abhishek |
 | Payment (idempotent) + policy issue (E1-E3) | `backend/routers/payments.py` (`/api/payments`) | `pages/Pay.tsx` | Abhishek |
 | My policies, free-look cancel (F1-F2) | `backend/routers/policies.py` (`/api/policies`) | `pages/MyPolicies.tsx` | Abhishek |
@@ -58,6 +58,35 @@ Sandbox payment: a UPI id ending `@okbank` succeeds, `@fail` is rejected.
 | Visitor call limit on AI routes | `backend/limits.py` | | Hemant |
 | Settings, rules as numbers | `backend/config.py`, `.env` | `frontend/src/config.ts` | all |
 
+## Premium engine and plan search (Vaibhav)
+`backend/premium.py` is the only place a premium is calculated. Plan cards, the breakdown, saved
+quotes, proposals, payments and the AI advisor all call `quote_breakdown()`, so every screen shows
+the same number (SS-C3). The formula comes from PS 3.12:
+- **plan premium** = base (plan, cover) × family factor × age factor of the eldest member, rounded
+  half up to the rupee;
+- **total** = plan premium − 5% online discount + add-ons + tax.
+
+All rates are seed rows (`rating_base`, `rating_factors`, `addons`); the discount and tax rate are in
+`config.py`. No rate is typed into the code (PS 1.6). Money is `Decimal` and `NUMERIC`, never a float,
+because a float cannot store 0.1 or 29,947.50 exactly.
+
+Rounding is `ROUND_HALF_UP`: 29,947.50 becomes 29,948. Python's `round()` would round half to even,
+which gives the wrong answer for some amounts. The browser never calculates a price; it shows what
+the API returns.
+
+Plan search is fast because the search text, every filter (no co-payment, maternity, max premium)
+and the sort run inside **one SQL query**. Filtering and sorting by premium needs the formula in SQL,
+so `premium.py` also holds it as SQL (`PREMIUM_SQL`); a test proves both give the same premium to
+the rupee. The search box waits 300 ms after the last key press before calling the API. Measured on
+a laptop with local PostgreSQL: the query itself takes 0.16 ms, and a whole `/api/plans` request
+with every filter takes 38 ms median and 160 ms at the 95th percentile, against a 300 ms target
+(details in [docs/TEST_EVIDENCE.md](docs/TEST_EVIDENCE.md)).
+
+Everything the customer chooses is kept in the page URL: family, cover, filters, compared plans and
+add-ons. So refresh, the back button and the login detour on **Buy this plan** all keep the
+selection (SS-B5). A saved quote stores every part of the price and stays valid for 7 days from
+`DEMO_TODAY` (SS-C4, SS-C5).
+
 ## Folder map
 | Folder | What |
 |---|---|
@@ -65,7 +94,7 @@ Sandbox payment: a UPI id ending `@okbank` succeeds, `@fail` is rejected.
 | `database/` | `schema.sql` (tables, constraints), `vector.sql` (AI-B tables, pgvector), `seed.sql` (plans, rating tables, add-ons) |
 | `scripts/` | `reset_db.py` (one-step reset), `seed_users.py`, `seed_policies.py`, `ingest.py` (AI-B documents) |
 | `frontend/` | React + TypeScript: `src/api.ts` = every backend call, one file per page in `src/pages/` |
-| `docs/` | `ARCHITECTURE.md` (diagram, data model, decisions, safety notes), `AI_EVIDENCE.md` (prompts + real samples), `DEMO_SCRIPT.md`, `kb/` (approved documents) |
+| `docs/` | `ARCHITECTURE.md` (diagram, data model, decisions, safety notes), `AI_EVIDENCE.md` (prompts + real samples), `TEST_EVIDENCE.md` (test run, error messages, timings), `DEMO_SCRIPT.md`, `kb/` (approved documents) |
 | `tests/` | pytest |
 
 ## Tests
@@ -76,6 +105,9 @@ The AI tests (`tests/test_ai.py`, `tests/test_limits.py`) need the seeded databa
 they check the AI-A JSON schema, ranking and premiums, clarifying question, fallbacks, "not found",
 staff-document hiding, Priya's wording version and the visitor limit. `tests/test_policy_journey.py`
 runs when `FEATURE_TEST_DATABASE_URL` points to a PostgreSQL test database (it makes its own schema).
+`tests/test_premium.py`, `tests/test_plans.py` and `tests/test_quotes.py` cover the premium engine,
+search, compare and saved quotes. The latest full run, error messages and timings are in
+[docs/TEST_EVIDENCE.md](docs/TEST_EVIDENCE.md).
 
 ## Known limitations
 - Payment is a sandbox; KYC and OTP are simulated.
