@@ -1,4 +1,8 @@
-const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000/api';
+import { API_URL } from '../config';
+
+// Same backend address as the rest of the app (config.ts: port 8001), so the port is set in
+// ONE place. Our routes all start with /api, e.g. '/auth/login' -> http://localhost:8001/api/auth/login.
+const API_BASE = `${API_URL}/api`;
 
 export async function apiRequest<T>(
   path: string,
