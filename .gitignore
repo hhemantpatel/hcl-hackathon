@@ -1,27 +1,27 @@
-# Environment & Secrets
+# secrets and local config (never pushed)
 .env
 .env.local
 .env.*.local
 
-# OS & IDE
-.DS_Store
-.idea/
-.vscode/
-*.iml
-
-# Backend (Java / Maven)
-backend/target/
-backend/.mvn/wrapper/maven-wrapper.jar
-
-# Frontend (Node / Vite)
-frontend/node_modules/
-frontend/dist/
-frontend/.vite/
-
-# Logs
-*.log
-
-# Python FastAPI
-backend-fastapi/.venv/
-backend-fastapi/**/__pycache__/
+# Python
+.venv/
+__pycache__/
 *.pyc
+.pytest_cache/
+
+# Node / frontend
+node_modules/
+dist/
+.vite/
+
+# local databases, logs, editor and OS files
+*.db
+*.log
+.vscode/
+.idea/
+*.iml
+.DS_Store
+
+# uploads and large data (document the download link in README instead)
+uploads/
+data/
