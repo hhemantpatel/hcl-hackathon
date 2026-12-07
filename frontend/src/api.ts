@@ -183,6 +183,9 @@ export const listPolicies = (page: number) =>
   request<{items: Policy[]; hasNext: boolean}>(`/api/policies?page=${page}`);
 export const cancelPolicy = (id: number) =>
   request<{refund: string}>(`/api/policies/${id}/cancel`, {method: "POST"});
+// Renew now: pays the next policy year. Same sandbox token and idempotency key rules as buying.
+export const renewPolicy = (id: number, body: {method: string; sandboxToken: string; idempotencyKey: string}) =>
+  request<Receipt>(`/api/policies/${id}/renew`, {method: "POST", body: JSON.stringify(body)});
 
 // Register, login and claims (Harshita)
 export type RegisterInput = {fullName: string; dob: string; mobile: string; email: string; pan: string; pinCode: string; password: string; consent: boolean};

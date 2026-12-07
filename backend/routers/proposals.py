@@ -61,7 +61,13 @@ async def submit(body: Proposal, user=Depends(get_current_user)):
         # The price was worked out for certain ages: different people need a new quote.
         ages = sorted(age_on(m.dob, DEMO_TODAY) for m in body.members)
         if status == "ACCEPTED" and ages != sorted(quote["member_ages"]):
-            raise HTTPException(409, "Members changed. Save a new quote with their current ages.")
+            # Say both age lists, so the customer sees which date of birth does not fit.
+            quoted = ", ".join(str(a) for a in sorted(quote["member_ages"]))
+            entered = ", ".join(str(a) for a in ages)
+            raise HTTPException(
+                409, f"This quote is priced for age(s) {quoted}, but the members you entered are"
+                     f" {entered} (ages on {DEMO_TODAY}). Fix the dates of birth, or save a new quote"
+                     " with these members.")
 
         cur = await conn.execute(
             "INSERT INTO proposals (quote_id, status, uw_reason, nominee_name, nominee_relationship,"

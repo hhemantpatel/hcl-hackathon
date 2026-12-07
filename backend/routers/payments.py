@@ -25,18 +25,32 @@ class Payment(BaseModel):
     sandboxToken: str = Field(min_length=1, max_length=100)
 
 
+def sandbox_status(token):
+    # Sandbox gateway: the token's ending decides the result (PS 3.12 test data).
+    # Used for buying (here) and for renewing (policies.py), so both behave the same.
+    if token.endswith("@fail"):
+        return "FAILED"
+    if token.endswith("@okbank"):
+        return "SUCCESS"
+    raise HTTPException(422, "Use a sandbox token ending in @okbank or @fail")
+
+
 async def receipt(conn, payment):
     # What the customer sees for a payment, the first time and on every retry.
     policy_no = None
     if payment["status"] == "SUCCESS":
-        cur = await conn.execute(
-            "SELECT policy_no FROM policies WHERE proposal_id = %s", (payment["proposal_id"],))
+        if payment["policy_id"]:   # a renewal: the policy already existed
+            cur = await conn.execute("SELECT policy_no FROM policies WHERE id = %s", (payment["policy_id"],))
+        else:                      # buying: the policy was made from this proposal
+            cur = await conn.execute(
+                "SELECT policy_no FROM policies WHERE proposal_id = %s", (payment["proposal_id"],))
         policy_no = (await cur.fetchone())["policy_no"]
     return {
         "paymentId": payment["id"],
         "status": payment["status"],
         "amount": str(payment["amount"]),
         "policyNo": policy_no,
+        "policyYear": payment["policy_year"],   # 1 = bought now, 2+ = a renewal year
     }
 
 
@@ -91,13 +105,7 @@ async def pay(body: Payment, response: Response, user=Depends(get_current_user))
         if profile is None or profile["kyc_status"] != "VERIFIED":
             raise HTTPException(409, "Complete your KYC before paying")
 
-        # Sandbox gateway: the token's ending decides the result (PS 3.12 test data).
-        if body.sandboxToken.endswith("@fail"):
-            status = "FAILED"
-        elif body.sandboxToken.endswith("@okbank"):
-            status = "SUCCESS"
-        else:
-            raise HTTPException(422, "Use a sandbox token ending in @okbank or @fail")
+        status = sandbox_status(body.sandboxToken)
 
         cur = await conn.execute(
             "INSERT INTO payments (proposal_id, idempotency_key, method, amount, status)"

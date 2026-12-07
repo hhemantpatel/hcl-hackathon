@@ -129,16 +129,25 @@ CREATE TABLE proposal_members (
 );
 
 -- idempotency_key UNIQUE: a double click can never create two payments
+-- A payment pays EITHER a proposal (buying = policy year 1) OR a renewal of a policy (year 2, 3 ...).
 CREATE TABLE payments (
     id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    proposal_id INTEGER NOT NULL REFERENCES proposals (id),
+    proposal_id INTEGER REFERENCES proposals (id),          -- set when buying
+    policy_id INTEGER,                                      -- set when renewing (FK added below)
+    policy_year INTEGER NOT NULL DEFAULT 1 CHECK (policy_year >= 1),
     idempotency_key VARCHAR(64) NOT NULL UNIQUE,
     method VARCHAR(12) NOT NULL CHECK (method IN ('UPI', 'CARD', 'NETBANKING')),
     amount NUMERIC(12, 2) NOT NULL CHECK (amount > 0),
     status VARCHAR(10) NOT NULL CHECK (status IN ('SUCCESS', 'FAILED')),
-    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    -- exactly one purpose: buying (proposal, year 1) or renewing (policy, year 2+)
+    CHECK ((proposal_id IS NOT NULL AND policy_id IS NULL AND policy_year = 1)
+        OR (proposal_id IS NULL AND policy_id IS NOT NULL AND policy_year >= 2))
 );
+-- At most ONE successful payment per proposal (buying) ...
 CREATE UNIQUE INDEX ux_successful_payment ON payments(proposal_id) WHERE status='SUCCESS';
+-- ... and at most ONE successful payment per policy year (renewing). Failed tries never count.
+CREATE UNIQUE INDEX ux_successful_renewal ON payments(policy_id, policy_year) WHERE status='SUCCESS';
 CREATE INDEX ix_payments_proposal ON payments (proposal_id);
 
 -- proposal_id UNIQUE: one proposal can never make two policies.
@@ -160,6 +169,9 @@ CREATE TABLE policies (
     created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX ix_policies_customer ON policies (customer_id);
+
+-- payments is created before policies, so its renewal link to policies is added here.
+ALTER TABLE payments ADD FOREIGN KEY (policy_id) REFERENCES policies (id);
 
 CREATE TABLE policy_members (
     id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
