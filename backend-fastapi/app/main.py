@@ -1,6 +1,6 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from app.routers import auth, plans, rating, ai
+from app.routers import ai, auth, claims, plans, rating
 
 app = FastAPI(title="SecureShield FastAPI", version="1.0.0")
 
@@ -16,7 +16,8 @@ app.add_middleware(
 def health():
     return {"status": "UP"}
 
-app.include_router(auth.router, prefix="/api/v1")
-app.include_router(plans.router, prefix="/api/v1")
-app.include_router(rating.router, prefix="/api/v1")
-app.include_router(ai.router, prefix="/api/v1")
+app.include_router(auth.router, prefix="/api")
+app.include_router(claims.router, prefix="/api")
+app.include_router(plans.router, prefix="/api")
+app.include_router(rating.router, prefix="/api")
+app.include_router(ai.router, prefix="/api")
