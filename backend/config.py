@@ -30,3 +30,8 @@ TOP_K = 4                 # how many document chunks AI-B reads
 HIGH_CONFIDENCE = 0.80    # best similarity at or above this = HIGH
 MIN_SIMILARITY = 0.65     # below this = "not found", no LLM call
 AI_TIMEOUT_SECONDS = 15   # never let the demo hang on a slow model
+
+# Visitors (not logged in) may use AI-A and AI-B, so we cap their calls per IP address:
+# one person cannot flood the model. Logged-in users are not capped (their calls carry their id).
+VISITOR_AI_CALLS = int(os.getenv("VISITOR_AI_CALLS", "30"))   # calls allowed ...
+VISITOR_AI_WINDOW_SECONDS = 3600                                # ... per hour
