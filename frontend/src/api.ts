@@ -1,0 +1,75 @@
+// ONE place for every call to the backend.
+//
+// Why a separate file? If every page wrote its own fetch(), we would repeat the
+// URL, the Authorization header and the error handling everywhere and forget
+// one of them. Pages call small functions like getHealth() and never see
+// fetch() or headers.
+
+import { getToken } from "./auth";
+import { API_URL } from "./config";
+import type { Health } from "./types";
+
+// For 422 (validation) FastAPI sends detail as a LIST of problems:
+// [{ loc: ["body", "email"], msg: "value is not a valid email address" }]
+interface ValidationIssue {
+  loc: (string | number)[];
+  msg: string;
+}
+
+function isValidationIssue(value: unknown): value is ValidationIssue {
+  if (typeof value !== "object" || value === null) return false;
+  const v = value as { loc?: unknown; msg?: unknown };
+  return Array.isArray(v.loc) && typeof v.msg === "string";
+}
+
+// Turn whatever the backend sent into one readable string.
+function extractDetail(body: unknown, status: number): string {
+  if (typeof body === "object" && body !== null && "detail" in body) {
+    const detail = (body as { detail: unknown }).detail;
+    if (typeof detail === "string") return detail;
+    if (Array.isArray(detail)) {
+      return detail
+        .map((d) =>
+          isValidationIssue(d) ? `${d.loc.slice(1).join(".")}: ${d.msg}` : "Invalid input",
+        )
+        .join("; ");
+    }
+  }
+  return `Request failed (HTTP ${status})`;
+}
+
+// <T> is the type of the JSON we expect back. The caller promises it
+// (request<Health>(...)); TypeScript cannot verify what the server really sends.
+// Pass method, body, etc. in `options` (same as fetch). To send JSON use:
+//   request<X>("/path", { method: "POST", body: JSON.stringify(data) })
+export async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
+  const headers = new Headers(options.headers);
+  headers.set("Content-Type", "application/json");
+  const token = getToken();
+  if (token) {
+    headers.set("Authorization", `Bearer ${token}`);
+  }
+
+  const response = await fetch(`${API_URL}${path}`, { ...options, headers });
+
+  // The body might be empty or not JSON on some errors, so parse carefully.
+  let body: unknown = null;
+  try {
+    body = await response.json();
+  } catch {
+    body = null;
+  }
+
+  if (!response.ok) {
+    throw new Error(extractDetail(body, response.status));
+  }
+  return body as T;
+}
+
+// ---------------------------------------------------------------------------
+// Each feature adds its functions below (one small function per endpoint).
+// ---------------------------------------------------------------------------
+
+export function getHealth(): Promise<Health> {
+  return request<Health>("/health");
+}

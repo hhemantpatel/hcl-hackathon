@@ -1,0 +1,33 @@
+"""Reset the database to the demo state in one step (PS 3.10: a seed script resets demo data).
+
+Run from the repo root:  python -m scripts.reset_db
+It drops and recreates every table, then loads the seed data.
+"""
+import asyncio
+from pathlib import Path
+
+from backend.db import connect
+
+DATABASE_DIR = Path(__file__).resolve().parent.parent / "database"
+
+
+async def run_sql_file(name):
+    sql = (DATABASE_DIR / name).read_text()
+    async with await connect() as conn:
+        await conn.execute(sql)
+    print("ran", name)
+
+
+async def main():
+    await run_sql_file("schema.sql")
+    try:
+        await run_sql_file("vector.sql")
+    except Exception as err:
+        # A teammate without pgvector can still run the journey; only AI-B needs it.
+        print("SKIPPED vector.sql (is the pgvector extension installed?):", err)
+    await run_sql_file("seed.sql")
+    print("database ready")
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
