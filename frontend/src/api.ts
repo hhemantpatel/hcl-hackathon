@@ -8,16 +8,16 @@
 import { getToken } from "./auth";
 import { API_URL } from "./config";
 import type {
-<<<<<<< HEAD
   AdvisorResponse,
+  Decision,
   Health,
   KnowledgeAnswer,
   PlanListResponse,
+  Policy,
+  ProposalInput,
   QuoteBreakdown,
   QuoteRequest,
-=======
-  AdvisorResponse, Decision, Health, KnowledgeAnswer, Policy, ProposalInput, Receipt,
->>>>>>> 481797423f72c55ed2a95b9d0802875d05b49cc7
+  Receipt,
 } from "./types";
 
 // For 422 (validation) FastAPI sends detail as a LIST of problems:
