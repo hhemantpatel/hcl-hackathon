@@ -71,8 +71,9 @@ async def ask(body: AskRequest, user=Depends(get_optional_user)):
         reply = {
             "answer": result["answer"],
             "confidence": confidence,
-            "sources": [{"document": c["title"], "section": c["section"], "version": c["version"]}
-                        for c in used],
+            # excerpt = the approved text itself, so the customer can check the answer word by word.
+            "sources": [{"document": c["title"], "section": c["section"], "version": c["version"],
+                         "excerpt": c["content"]} for c in used],
             "followUpRequired": confidence != "HIGH",   # PS: weak evidence -> follow-up
         }
         return await finish(conn, user, question, reply, "ANSWERED", used, started)

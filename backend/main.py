@@ -1,7 +1,8 @@
 """Entry point. Run from the repo root:  uvicorn backend.main:app --reload --port 8001"""
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from backend.limits import limit_visitor_ai_calls
 from backend.routers import (
     advisor,
     auth,
@@ -35,8 +36,11 @@ app.include_router(proposals.router)  # Abhishek
 app.include_router(payments.router)   # Abhishek
 app.include_router(policies.router)   # Abhishek
 app.include_router(claims.router)     # Harshita
-app.include_router(advisor.router)    # Hemant (AI-A)
-app.include_router(knowledge.router)  # Hemant (AI-B)
+# The two AI routers also get the visitor call limit (backend/limits.py):
+# FastAPI runs limit_visitor_ai_calls before every route in them.
+ai_limit = [Depends(limit_visitor_ai_calls)]
+app.include_router(advisor.router, dependencies=ai_limit)    # Hemant (AI-A)
+app.include_router(knowledge.router, dependencies=ai_limit)  # Hemant (AI-B)
 
 
 @app.get("/health")
