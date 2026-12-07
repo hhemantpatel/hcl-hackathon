@@ -1,0 +1,22 @@
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: secureshield-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-secureshield}
+      POSTGRES_USER: ${POSTGRES_USER:-secureshield}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-secureshield_dev_pass}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - secureshield_pgdata:/var/lib/postgresql/data
+      - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-secureshield} -d ${POSTGRES_DB:-secureshield}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  secureshield_pgdata:
