@@ -8,12 +8,16 @@
 import { getToken } from "./auth";
 import { API_URL } from "./config";
 import type {
+<<<<<<< HEAD
   AdvisorResponse,
   Health,
   KnowledgeAnswer,
   PlanListResponse,
   QuoteBreakdown,
   QuoteRequest,
+=======
+  AdvisorResponse, Decision, Health, KnowledgeAnswer, Policy, ProposalInput, Receipt,
+>>>>>>> 481797423f72c55ed2a95b9d0802875d05b49cc7
 } from "./types";
 
 // For 422 (validation) FastAPI sends detail as a LIST of problems:
@@ -112,3 +116,13 @@ export function askAdvisor(message: string): Promise<AdvisorResponse> {
     body: JSON.stringify({ message }),
   });
 }
+
+// Proposal, payment and policies (Abhishek)
+export const submitProposal = (body: ProposalInput) =>
+  request<Decision>("/api/proposals", {method: "POST", body: JSON.stringify(body)});
+export const payProposal = (body: {proposalId: number; method: string; sandboxToken: string; idempotencyKey: string}) =>
+  request<Receipt>("/api/payments", {method: "POST", body: JSON.stringify(body)});
+export const listPolicies = (page: number) =>
+  request<{items: Policy[]; hasNext: boolean}>(`/api/policies?page=${page}`);
+export const cancelPolicy = (id: number) =>
+  request<{refund: string}>(`/api/policies/${id}/cancel`, {method: "POST"});

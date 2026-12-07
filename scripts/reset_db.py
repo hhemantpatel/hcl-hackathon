@@ -8,6 +8,7 @@ from pathlib import Path
 
 from backend.db import connect
 from scripts import ingest
+from scripts.seed_policies import seed as seed_policies
 
 DATABASE_DIR = Path(__file__).resolve().parent.parent / "database"
 
@@ -29,6 +30,7 @@ async def main():
         print("SKIPPED vector.sql (is the pgvector extension installed?):", err)
         has_vectors = False
     await run_sql_file("seed.sql")
+    await seed_policies()
     if has_vectors:
         try:
             await ingest.main()   # AI-B documents (with LLM_PROVIDER=fake no model is needed)
