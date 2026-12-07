@@ -13,6 +13,7 @@ from backend.routers import (
     policies,
     proposals,
     quotes,
+    staff,
 )
 
 app = FastAPI(title="SecureShield API")
@@ -37,6 +38,7 @@ app.include_router(proposals.router)  # Abhishek
 app.include_router(payments.router)   # Abhishek
 app.include_router(policies.router)   # Abhishek
 app.include_router(claims.router)     # Harshita
+app.include_router(staff.router)      # Hemant (staff roles, stretch)
 # The two AI routers also get the visitor call limit (backend/limits.py):
 # FastAPI runs limit_visitor_ai_calls before every route in them.
 ai_limit = [Depends(limit_visitor_ai_calls)]

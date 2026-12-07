@@ -1,7 +1,7 @@
 // The page frame: a navigation bar on top and the URL -> page table below.
 // One file per page lives in src/pages/ (the owner is named inside each file).
 // NavLink = a Link that adds class "active" when its page is open (the green underline).
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import {
   Link,
   Navigate,
@@ -13,7 +13,7 @@ import {
 } from "react-router-dom";
 import Alerts from "./Alerts";
 import FloatingAdvisor from "./FloatingAdvisor";
-import { clearToken, isLoggedIn } from "./auth";
+import { clearToken, isLoggedIn, isStaff } from "./auth";
 import Ask from "./pages/Ask";
 import Breakdown from "./pages/Breakdown";
 import ClaimNew from "./pages/ClaimNew";
@@ -21,12 +21,14 @@ import ClaimTracker from "./pages/ClaimTracker";
 import Claims from "./pages/Claims";
 import Compare from "./pages/Compare";
 import Home from "./pages/Home";
+import Kyc from "./pages/Kyc";
 import Login from "./pages/Login";
 import MyPolicies from "./pages/MyPolicies";
 import Pay from "./pages/Pay";
 import Plans from "./pages/Plans";
 import Proposal from "./pages/Proposal";
 import Register from "./pages/Register";
+import StaffDesk from "./pages/StaffDesk";
 
 // Pages with personal data (policies, claims, Ask) need login. A visitor is sent to Login,
 // and ?returnTo= brings them back to the page they wanted. The backend checks the token
@@ -41,8 +43,14 @@ function RequireLogin({ children }: { children: ReactNode }) {
 export default function App() {
   // useLocation makes the frame draw again after every page change, so the
   // Login / Logout link always matches the token in localStorage.
-  useLocation();
+  const location = useLocation();
   const navigate = useNavigate();
+  // Phone menu: open only on the page where it was opened, so it closes by itself after a
+  // link is clicked (the path changes) without any extra effect code.
+  const [menuOpenOn, setMenuOpenOn] = useState<string | null>(null);
+  const menuOpen = menuOpenOn === location.pathname;
+  const loggedIn = isLoggedIn();
+  const staff = loggedIn && isStaff();
 
   function logout() {
     clearToken();
@@ -59,17 +67,33 @@ export default function App() {
         <Link to="/" className="brand">
           <span className="logo">S</span> SecureShield
         </Link>
-        <nav className="nav-links">
+        {/* Shown only on narrow screens (CSS); wide screens always show the links. */}
+        <button
+          className="link-button menu-toggle"
+          aria-expanded={menuOpen}
+          aria-controls="main-menu"
+          onClick={() => setMenuOpenOn(menuOpen ? null : location.pathname)}
+        >
+          {menuOpen ? "Close" : "Menu"}
+        </button>
+        <nav id="main-menu" className={menuOpen ? "nav-links open" : "nav-links"}>
           <NavLink to="/" end>
             Home
           </NavLink>
           <NavLink to="/plans">Plans</NavLink>
           <NavLink to="/ask">Ask SecureShield</NavLink>
-          <NavLink to="/policies">My policies</NavLink>
-          <NavLink to="/claims">Claims</NavLink>
+          {staff ? (
+            <NavLink to="/staff">Staff desk</NavLink>
+          ) : (
+            <>
+              <NavLink to="/policies">My policies</NavLink>
+              <NavLink to="/claims">Claims</NavLink>
+              {loggedIn && <NavLink to="/kyc">KYC</NavLink>}
+            </>
+          )}
           <span className="nav-right" />
-          <Alerts />
-          {isLoggedIn() ? (
+          {!staff && <Alerts />}
+          {loggedIn ? (
             <button className="link-button" onClick={logout}>
               Logout
             </button>
@@ -86,6 +110,22 @@ export default function App() {
           <Route path="/compare" element={<Compare />} />
           <Route path="/breakdown" element={<Breakdown />} />
           <Route path="/register" element={<Register />} />
+          <Route
+            path="/kyc"
+            element={
+              <RequireLogin>
+                <Kyc />
+              </RequireLogin>
+            }
+          />
+          <Route
+            path="/staff"
+            element={
+              <RequireLogin>
+                <StaffDesk />
+              </RequireLogin>
+            }
+          />
           <Route path="/login" element={<Login />} />
           <Route
             path="/claims"

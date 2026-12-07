@@ -214,10 +214,21 @@ def tracker_steps(claim, documents):
          "date": complete_on, "note": None if complete else "Upload the documents that are still due"},
         {"step": "Eligibility check", "status": eligibility, "date": None,
          "note": "Checked by a claims officer"},
-        {"step": "Decision", "status": "DONE" if reached == 3 else "PENDING", "date": None,
-         "note": (f"Expected by {add_working_days(complete_on, DECISION_WORKING_DAYS)} "
-                  "(3 working days after a complete file)") if complete and reached < 3 else None},
+        {"step": "Decision", "status": "DONE" if reached == 3 else "PENDING",
+         "date": claim["decided_on"], "note": decision_note(claim, complete, complete_on)},
     ]
+
+
+def decision_note(claim, complete, complete_on):
+    # What the customer reads on the Decision step (the decision is made on the staff desk).
+    if claim["decision"] == "APPROVED":
+        return f"Approved: INR {claim['approved_amount']:,.2f}. {claim['decision_note']}"
+    if claim["decision"] == "REJECTED":
+        return f"Not approved. {claim['decision_note']}"
+    if complete:
+        return (f"Expected by {add_working_days(complete_on, DECISION_WORKING_DAYS)} "
+                "(3 working days after a complete file)")
+    return None
 
 
 def add_working_days(day, count):

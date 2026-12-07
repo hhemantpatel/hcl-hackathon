@@ -14,7 +14,8 @@ CREATE TABLE users (
     email VARCHAR(255) NOT NULL UNIQUE,
     mobile VARCHAR(10) NOT NULL UNIQUE,
     password_hash VARCHAR(255) NOT NULL,
-    role VARCHAR(20) NOT NULL DEFAULT 'CUSTOMER' CHECK (role IN ('CUSTOMER', 'ADMIN')),
+    role VARCHAR(20) NOT NULL DEFAULT 'CUSTOMER' CHECK (role IN ('CUSTOMER', 'UNDERWRITER', 'CLAIMS_OFFICER', 'CLAIMS_MANAGER', 'ADMIN')),
+    -- Staff roles exist only in seed data: /register always creates a CUSTOMER (PS 3.3).
     created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
@@ -26,6 +27,7 @@ CREATE TABLE customer_profiles (
     pan_encrypted TEXT NOT NULL,          -- never the clear PAN
     pan_masked VARCHAR(10) NOT NULL,      -- ABCDE****F, the only form shown
     kyc_status VARCHAR(10) NOT NULL DEFAULT 'PENDING' CHECK (kyc_status IN ('PENDING', 'VERIFIED')),
+    mobile_verified BOOLEAN NOT NULL DEFAULT FALSE,   -- sandbox OTP passed (SS-A5)
     consent_at TIMESTAMPTZ NOT NULL
 );
 
@@ -110,7 +112,9 @@ CREATE TABLE proposals (
     nominee_relationship VARCHAR(50) NOT NULL,
     nominee_share INTEGER NOT NULL CHECK (nominee_share BETWEEN 1 AND 100),
     address TEXT NOT NULL,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    reviewed_by INTEGER REFERENCES users (id),   -- the underwriter who decided a REFERRED proposal
+    review_note TEXT
 );
 CREATE INDEX ix_proposals_quote ON proposals (quote_id);
 
@@ -199,7 +203,15 @@ CREATE TABLE claims (
     estimate NUMERIC(12, 2) NOT NULL CHECK (estimate > 0),
     status VARCHAR(20) NOT NULL DEFAULT 'INTIMATED'
         CHECK (status IN ('INTIMATED', 'DOCUMENTS_COMPLETE', 'ELIGIBILITY_CHECK', 'DECIDED')),
-    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    -- Filled by a claims officer or senior claims manager (SS-G5); NULL until decided.
+    decision VARCHAR(10) CHECK (decision IN ('APPROVED', 'REJECTED')),
+    approved_amount NUMERIC(12, 2) CHECK (approved_amount > 0),
+    decision_note TEXT,
+    decided_by INTEGER REFERENCES users (id),
+    decided_on DATE,                   -- the demo clock (DEMO_TODAY), like every other date
+    -- A decided claim must say what was decided (the DB backs up the route's rule).
+    CHECK ((status = 'DECIDED') = (decision IS NOT NULL))
 );
 CREATE INDEX ix_claims_policy ON claims (policy_id);
 

@@ -10,6 +10,10 @@ import { API_URL } from "./config";
 import type {
   Addon,
   AdvisorResponse,
+  AiLogRow,
+  KbDocument,
+  ReferredProposal,
+  StaffClaim,
   CompareResponse,
   ClaimDetail,
   ClaimInput,
@@ -179,7 +183,7 @@ export const cancelPolicy = (id: number) =>
 
 // Register, login and claims (Harshita)
 export type RegisterInput = {fullName: string; dob: string; mobile: string; email: string; pan: string; pinCode: string; password: string; consent: boolean};
-type TokenReply = {access_token: string};
+type TokenReply = {access_token: string; role: string};
 
 export const register = (body: RegisterInput) =>
   request<TokenReply & {profile: Profile}>("/api/auth/register", {method: "POST", body: JSON.stringify(body)});
@@ -187,7 +191,26 @@ export const register = (body: RegisterInput) =>
 export const login = (username: string, password: string) =>
   request<TokenReply>("/api/auth/login", {method: "POST", body: new URLSearchParams({username, password})});
 export const getMe = () => request<Profile>("/api/auth/me");
-export const verifyKyc = () => request<Profile>("/api/auth/kyc/verify", {method: "POST"});
+// KYC portal (pages/Kyc.tsx): 1. mobile OTP (sandbox 123456), 2. PAN, name and date of birth.
+export const sendKycOtp = () =>
+  request<{sentTo: string; sandboxNote: string}>("/api/auth/kyc/otp/send", {method: "POST"});
+export const verifyKycOtp = (otp: string) =>
+  request<Profile>("/api/auth/kyc/otp/verify", {method: "POST", body: JSON.stringify({otp})});
+export const verifyKyc = (body: {fullName: string; dob: string; pan: string}) =>
+  request<Profile>("/api/auth/kyc/verify", {method: "POST", body: JSON.stringify(body)});
+
+// Staff desk (pages/StaffDesk.tsx). The server checks the role on every call (403 otherwise).
+export const listReferredProposals = () => request<ReferredProposal[]>("/api/staff/proposals");
+export const reviewProposal = (id: number, decision: "ACCEPT" | "DECLINE", note: string) =>
+  request<{proposalId: number; status: string}>(`/api/staff/proposals/${id}/review`,
+    {method: "POST", body: JSON.stringify({decision, note})});
+export const listStaffClaims = () => request<StaffClaim[]>("/api/staff/claims");
+export const decideClaim = (claimNo: string, decision: "APPROVE" | "REJECT", note: string,
+                            approvedAmount: string | null) =>
+  request<{claimNo: string; decision: string}>(`/api/staff/claims/${claimNo}/decision`,
+    {method: "POST", body: JSON.stringify({decision, note, approvedAmount})});
+export const listKbDocuments = () => request<KbDocument[]>("/api/staff/documents");
+export const listAiLogs = () => request<AiLogRow[]>("/api/staff/ai-logs");
 
 export const listClaimPolicies = () => request<ClaimPolicy[]>("/api/claims/policies");
 export const raiseClaim = (body: ClaimInput) =>

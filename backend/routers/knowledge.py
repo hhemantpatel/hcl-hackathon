@@ -42,7 +42,8 @@ async def ask(body: AskRequest, user=Depends(get_current_user)):
         plan_id, held_version = await pick_plan_and_version(conn, user, body.planId)
 
         # 2. Access control: customers and visitors never search staff-only documents.
-        audiences = ["CUSTOMER", "STAFF"] if user and user["role"] == "ADMIN" else ["CUSTOMER"]
+        # Any staff role (claims officer, manager, underwriter, admin) also sees STAFF documents.
+        audiences = ["CUSTOMER", "STAFF"] if user and user["role"] != "CUSTOMER" else ["CUSTOMER"]
 
         # 3. Embed the question and fetch the nearest chunks, filters FIRST.
         try:

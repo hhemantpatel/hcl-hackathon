@@ -152,10 +152,71 @@ export type Receipt = {paymentId: number; amount: string; status: "SUCCESS" | "F
 export type Policy = {id: number; policyNo: string; planId: string; plan: string; insurer: string; sumInsured: number; premiumPaid: string; startDate: string; endDate: string; freeLookEnd: string; wordingVersion: string; members: string[]; nominee: string | null; status: string; renewalDays: number; graceEnd: string; canCancel: boolean};
 
 // ---------- Register, login and claims (Harshita) ----------
-export type Profile = {id: number; email: string; mobile: string; role: string; fullName: string | null; dob: string | null; pinCode: string | null; panMasked: string | null; kycStatus: "PENDING" | "VERIFIED" | null};
+export type Profile = {id: number; email: string; mobile: string; role: string; fullName: string | null; dob: string | null; pinCode: string | null; panMasked: string | null; kycStatus: "PENDING" | "VERIFIED" | null; mobileVerified: boolean | null};
 export type ClaimPolicy = {id: number; policyNo: string; plan: string; startDate: string; endDate: string; members: {id: number; name: string}[]};
 export type ClaimInput = {policyId: number; memberId: number; hospital: string; admissionDate: string; mode: "CASHLESS" | "REIMBURSEMENT"; estimate: number};
 export type ClaimSummary = {claimNo: string; policyNo: string; member: string; hospital: string; admissionDate: string; mode: string; estimate: string; status: string};
 export type TrackerStep = {step: string; status: "DONE" | "IN_PROGRESS" | "PENDING"; date: string | null; note: string | null};
 export type ClaimDocument = {type: string; label: string; status: "RECEIVED" | "DUE"; date: string | null};
 export type ClaimDetail = {claimNo: string; policyNo: string; plan: string; member: string; hospital: string; admissionDate: string; mode: string; estimate: string; status: string; steps: TrackerStep[]; documents: ClaimDocument[]};
+
+// ---------- Staff desk (backend/routers/staff.py) ----------
+export interface ReferredMember {
+  name: string;
+  relationship: string;
+  age: number;
+  condition: string | null;
+  conditionSince: string | null;
+}
+export interface ReferredProposal {
+  proposalId: number;
+  customer: string | null;
+  plan: string;
+  cover: number;
+  total: string;
+  reason: string;
+  submittedOn: string;
+  members: ReferredMember[];
+}
+export interface StaffClaim {
+  claimNo: string;
+  policyNo: string;
+  plan: string;
+  member: string;
+  hospital: string;
+  admissionDate: string;
+  mode: string;
+  estimate: string;
+  sumInsured: number;
+  status: string;
+  documentsDue: number;
+  decidedBy: string;          // who may decide it under the authority limit
+  canDecide: boolean;         // the logged-in staff member may decide it now
+  decision: "APPROVED" | "REJECTED" | null;
+  decisionNote: string | null;
+  decidedOn: string | null;
+  approvedAmount: string | null;
+}
+export interface KbDocument {
+  title: string;
+  type: string;
+  planId: string | null;
+  version: string;
+  effectiveDate: string;
+  supersededOn: string | null;
+  audience: string;
+  sourceFile: string;
+  chunks: number;
+  indexed: boolean;
+}
+export interface AiLogRow {
+  id: number;
+  module: string;
+  input: string;
+  sources: string;
+  confidence: string | null;
+  status: string;
+  latencyMs: number;
+  at: string;
+  user: string;
+}

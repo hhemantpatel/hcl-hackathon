@@ -3,8 +3,8 @@
 // the backend checks everything again, because a request can skip this page.
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
-import { register, verifyKyc, type RegisterInput } from "../api";
-import { saveToken } from "../auth";
+import { register, type RegisterInput } from "../api";
+import { saveRole, saveToken } from "../auth";
 import type { Profile } from "../types";
 
 const EMPTY: RegisterInput = {
@@ -36,18 +36,8 @@ export default function Register() {
     try {
       const result = await register(form);
       saveToken(result.access_token); // registered = logged in
+      saveRole("CUSTOMER"); // /register only ever makes customers
       setProfile(result.profile);
-    } catch (err) {
-      setError((err as Error).message);
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function handleKyc() {
-    setBusy(true);
-    try {
-      setProfile(await verifyKyc());
     } catch (err) {
       setError((err as Error).message);
     } finally {
@@ -64,9 +54,12 @@ export default function Register() {
           PAN: {profile.panMasked} · KYC: <strong>{profile.kycStatus}</strong>
         </p>
         {profile.kycStatus === "PENDING" && (
-          <button className="btn" disabled={busy} onClick={handleKyc}>
-            Verify KYC (simulated)
-          </button>
+          <p>
+            <Link className="btn" to="/kyc">
+              Complete KYC now
+            </Link>{" "}
+            <span className="muted">Needed before you pay for a policy.</span>
+          </p>
         )}
         {error && (
           <p className="error" role="alert">

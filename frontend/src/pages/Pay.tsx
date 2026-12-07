@@ -81,6 +81,14 @@ export default function Pay() {
       </form>
 
       {error && <p className="error" role="alert">{error}</p>}
+      {/* The server refuses payment until KYC is verified: send the customer to the portal and back. */}
+      {error?.includes("KYC") && (
+        <p>
+          <Link className="btn" to={`/kyc?returnTo=${encodeURIComponent(`/pay?proposalId=${proposalId}`)}`}>
+            Complete KYC
+          </Link>
+        </p>
+      )}
 
       {receipt && (
         <section aria-live="polite" className="card">

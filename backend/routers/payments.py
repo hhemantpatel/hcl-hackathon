@@ -85,6 +85,12 @@ async def pay(body: Payment, response: Response, user=Depends(get_current_user))
         if proposal["status"] != "ACCEPTED" or proposal["valid_till"] < DEMO_TODAY:
             raise HTTPException(409, "An accepted proposal with a valid quote is required")
 
+        # PS 3.4: a policy is sold only after KYC (the KYC portal, /kyc, sets VERIFIED).
+        cur = await conn.execute("SELECT kyc_status FROM customer_profiles WHERE user_id = %s", (user["id"],))
+        profile = await cur.fetchone()
+        if profile is None or profile["kyc_status"] != "VERIFIED":
+            raise HTTPException(409, "Complete your KYC before paying")
+
         # Sandbox gateway: the token's ending decides the result (PS 3.12 test data).
         if body.sandboxToken.endswith("@fail"):
             status = "FAILED"

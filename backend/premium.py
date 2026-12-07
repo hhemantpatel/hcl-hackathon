@@ -100,7 +100,13 @@ async def rating_factors(conn, ages):
     )
     family_row = await cur.fetchone()
     if family_row is None:
-        raise NotRatedError(f"Not rated: this family type ({family_key}) is not in the rating table")
+        # The PS rating table has four family types: 1 or 2 adults with no children, and
+        # 2 adults with 1 or 2 children (PS SS-B1: "self, spouse, up to two children").
+        adults, children = family_key.rstrip("C").split("A")
+        raise NotRatedError(
+            f"Not rated online: {adults} adult(s) and {children} child(ren). We price self, "
+            "self + spouse, or self + spouse + up to two children. Please call us for this family."
+        )
 
     eldest = max(ages)
     # Age-band keys look like '31-35'; the band is the row whose range contains the eldest age.

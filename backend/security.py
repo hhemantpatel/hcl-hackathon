@@ -79,3 +79,9 @@ async def require_admin(user: dict = Depends(get_current_user)):
     if user["role"] != "ADMIN":
         raise HTTPException(status_code=403, detail="Admin only")
     return user
+
+
+# Insurer staff roles (PS 3.3). Each staff route checks the exact roles it allows with a plain
+# "if user['role'] not in (...)" so the rule is visible right inside the route.
+CLAIMS_STAFF = ("CLAIMS_OFFICER", "CLAIMS_MANAGER")
+

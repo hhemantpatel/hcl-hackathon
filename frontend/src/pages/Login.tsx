@@ -4,7 +4,7 @@
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { login } from "../api";
-import { saveToken } from "../auth";
+import { saveRole, saveToken } from "../auth";
 
 export default function Login() {
   const [query] = useSearchParams();
@@ -21,9 +21,11 @@ export default function Login() {
     try {
       const result = await login(username.trim(), password);
       saveToken(result.access_token);
+      saveRole(result.role);
       // Only a path inside our own site: "/x" yes, a full URL or "//other.site" no.
       const returnTo = query.get("returnTo") ?? "";
-      navigate(returnTo.startsWith("/") && !returnTo.startsWith("//") ? returnTo : "/policies");
+      const home = result.role === "CUSTOMER" ? "/policies" : "/staff"; // staff land on their desk
+      navigate(returnTo.startsWith("/") && !returnTo.startsWith("//") ? returnTo : home);
     } catch (err) {
       setError((err as Error).message);
     } finally {

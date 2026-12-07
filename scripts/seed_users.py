@@ -20,6 +20,10 @@ DEMO_USERS = [
     ("priya.nair@example.com", "9876543211", "CUSTOMER",
      ("Priya Nair", "1990-01-15", "411001", "PQRSN5678T")),
     ("admin@secureshield.example", "9876543212", "ADMIN", None),
+    # Insurer staff (PS 3.3). Staff have no customer profile and can only be made here.
+    ("underwriter@secureshield.example", "9876543213", "UNDERWRITER", None),
+    ("claims.officer@secureshield.example", "9876543214", "CLAIMS_OFFICER", None),
+    ("claims.manager@secureshield.example", "9876543215", "CLAIMS_MANAGER", None),
 ]
 
 
@@ -33,11 +37,12 @@ async def seed():
             )
             row = await cur.fetchone()
             if row is None or profile is None:
-                continue  # already there (safe to run twice), or the admin (no customer profile)
+                continue  # already there (safe to run twice), or staff (no customer profile)
             name, dob, pin, pan = profile
             await conn.execute(
                 "INSERT INTO customer_profiles (user_id, full_name, dob, pin_code, pan_encrypted,"
-                " pan_masked, kyc_status, consent_at) VALUES (%s, %s, %s, %s, %s, %s, 'VERIFIED', now())",
+                " pan_masked, kyc_status, mobile_verified, consent_at)"
+                " VALUES (%s, %s, %s, %s, %s, %s, 'VERIFIED', TRUE, now())",
                 (row["id"], name, dob, pin, encrypt_pan(pan), mask_pan(pan)),
             )
     print("demo users ready")
