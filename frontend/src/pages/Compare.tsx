@@ -104,6 +104,7 @@ export default function Compare() {
                 {result.plans.map((p) => (
                   <th key={p.planId} scope="col">
                     {p.planName}
+                    {p.popular && <span className="badge badge-popular">Popular</span>}
                   </th>
                 ))}
               </tr>

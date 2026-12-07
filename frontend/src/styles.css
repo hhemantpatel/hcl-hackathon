@@ -374,3 +374,11 @@ fieldset.addons {
 .buy {
   margin: 1rem 0 0.5rem;
 }
+
+/* "Popular" label (SS-B5): colour + text, never colour alone */
+.badge-popular {
+  background: #ede9fe;
+  color: #5b21b6;
+  margin-left: 0.5rem;
+  margin-right: 0;
+}

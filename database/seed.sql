@@ -3,16 +3,18 @@
 -- and an encrypted PAN, so they are added from Python in scripts/reset_db.py).
 
 -- ===== Vaibhav: plan catalogue (PS 3.12 "Sample plan catalogue") =====================
+-- is_popular: the "Popular" label (SS-B5). Which plan carries it is a demo-data choice.
 INSERT INTO plans (id, insurer, name, room_rent, copay_pct, ped_wait_months, restoration,
-                   has_maternity, maternity_cover, cashless_hospitals, claim_settlement_pct) VALUES
+                   has_maternity, maternity_cover, cashless_hospitals, claim_settlement_pct,
+                   is_popular) VALUES
 ('OR-CB', 'Orion Insurance',   'Care Basic',     'Up to INR 5,000 a day', 10, 36, 'None',
-  FALSE, 'Not covered', 6200, 94),
+  FALSE, 'Not covered', 6200, 94, FALSE),
 ('OR-CP', 'Orion Insurance',   'Care Plus',      'Single private room',    0, 36, 'Once a year',
-  FALSE, 'Not covered', 6200, 94),
+  FALSE, 'Not covered', 6200, 94, FALSE),
 ('BG-FS', 'Bluecrest General', 'Family Shield',  'Any room',               0, 24, 'Once a year',
-  FALSE, 'Not covered', 9800, 96),
+  FALSE, 'Not covered', 9800, 96, TRUE),
 ('HL-PH', 'Harbor Life',       'Premier Health', 'Any room',               0, 12, 'Unlimited',
-  TRUE, 'After 2 years, up to INR 50,000', 11500, 97);
+  TRUE, 'After 2 years, up to INR 50,000', 11500, 97, FALSE);
 
 -- base premium for each plan and cover amount (Premier Health is not offered at 5 lakh)
 INSERT INTO rating_base (plan_id, sum_insured, base_premium) VALUES

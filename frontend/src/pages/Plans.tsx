@@ -265,7 +265,10 @@ export default function Plans() {
               const full = compareIds.length >= MAX_COMPARE && !picked;
               return (
                 <div key={plan.planId} className={picked ? "card card-picked" : "card"}>
-                  <p className="muted">{plan.insurer}</p>
+                  <p className="muted">
+                    {plan.insurer}
+                    {plan.popular && <span className="badge badge-popular">Popular</span>}
+                  </p>
                   <h3>{plan.planName}</h3>
                   <p className="price">
                     {rupees(plan.annualPremium)} <span className="muted">a year</span>

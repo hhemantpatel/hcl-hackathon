@@ -69,6 +69,14 @@ def test_max_premium_uses_the_same_value_as_the_card(client):
             assert card["planId"] not in plan_ids(client, cover=cover, maxPremium=premium - 1)
 
 
+def test_popular_label_comes_from_the_plans_table(client):
+    # SS-B5: the seed marks Family Shield as popular
+    plans = client.get(PLANS_URL, params=NEHA).json()["plans"]
+    assert [p["planId"] for p in plans if p["popular"]] == ["BG-FS"]
+    compared = client.get(COMPARE_URL, params={"ids": "BG-FS,OR-CP"}).json()["plans"]
+    assert [p["popular"] for p in compared] == [True, False]
+
+
 # ---------- sort (in SQL) ----------
 
 @pytest.mark.parametrize("sort, expected", [

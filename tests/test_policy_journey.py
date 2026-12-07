@@ -239,4 +239,5 @@ def test_postgres_journey(monkeypatch):
             finally:
                 await admin.execute("DROP SCHEMA " + schema + " CASCADE")
 
-    asyncio.run(scenario())
+    # SelectorEventLoop: psycopg's async mode cannot run on Windows' default (Proactor) loop.
+    asyncio.run(scenario(), loop_factory=asyncio.SelectorEventLoop)

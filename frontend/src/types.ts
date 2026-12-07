@@ -19,6 +19,7 @@ export interface PlanCard {
   maternityCover: string;
   cashlessHospitals: number;
   claimSettlementPct: number;
+  popular: boolean; // "Popular" label (SS-B5)
 }
 
 export interface PlanListResponse {
