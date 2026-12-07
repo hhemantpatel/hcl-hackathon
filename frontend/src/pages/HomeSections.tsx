@@ -4,6 +4,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { getPlans } from "../api";
+import FamilyScene, { CAPTIONS } from "../FamilyArt";
 import { OPEN_ADVISOR } from "../FloatingAdvisor";
 import type { PlanCard } from "../types";
 
@@ -124,6 +125,31 @@ export default function HomeSections() {
           </div>
         </section>
       )}
+
+      <section className="home-section">
+        <span className="eyebrow">Every kind of family</span>
+        <h2>One plan for the people you love</h2>
+        <div className="family-cards">
+          <div className="card">
+            <FamilyScene kind="couple" />
+            <h3>{CAPTIONS.couple}</h3>
+            <p className="muted">Enter your age and your spouse's age. Two adults, one price.</p>
+          </div>
+          <div className="card">
+            <FamilyScene kind="single" />
+            <h3>{CAPTIONS.single}</h3>
+            <p className="muted">
+              No spouse? Leave that box empty and add your children's ages. A parent on their own
+              is covered, whatever the reason.
+            </p>
+          </div>
+          <div className="card">
+            <FamilyScene kind="big" />
+            <h3>{CAPTIONS.big}</h3>
+            <p className="muted">Add as many children as you need: up to six people share one sum insured.</p>
+          </div>
+        </div>
+      </section>
 
       <section className="home-section why">
         <span className="eyebrow">Why health insurance</span>

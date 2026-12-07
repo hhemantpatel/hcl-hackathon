@@ -49,6 +49,13 @@ INSERT INTO rating_base (plan_id, sum_insured, base_premium) VALUES
 INSERT INTO rating_factors (factor_type, key, value) VALUES
 ('FAMILY', '1A0C', 1.00), ('FAMILY', '2A0C', 1.55),
 ('FAMILY', '2A1C', 1.65), ('FAMILY', '2A2C', 1.75);
+-- Families the PS table does not list (a parent on their own, for example after a death; or more
+-- children). ASSUMPTION, not from the PS: the PS steps are 1 adult 1.00, 2 adults 1.55 and +0.10
+-- for each child (2A1C 1.65, 2A2C 1.75), so we continue the same steps. Rates stay in data (PS 1.6).
+INSERT INTO rating_factors (factor_type, key, value) VALUES
+('FAMILY', '1A1C', 1.10), ('FAMILY', '1A2C', 1.20), ('FAMILY', '1A3C', 1.30),
+('FAMILY', '1A4C', 1.40), ('FAMILY', '1A5C', 1.50),
+('FAMILY', '2A3C', 1.85), ('FAMILY', '2A4C', 1.95);
 
 -- age-band factors of the eldest member
 INSERT INTO rating_factors (factor_type, key, value) VALUES

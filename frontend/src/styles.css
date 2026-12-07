@@ -1274,3 +1274,9 @@ input[type="file"] {
 .kyc-status .badge {
   align-self: flex-start; /* a badge, not a full-width bar */
 }
+
+/* ---------- family illustrations (FamilyArt.tsx) ---------- */
+.hero-art { width: 100%; max-width: 380px; height: auto; margin-top: 1.5rem; display: block; }
+.family-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem; margin-top: 1rem; }
+.family-cards svg { width: 100%; height: auto; display: block; margin-bottom: 0.75rem; }
+.family-cards h3 { margin: 0 0 0.3rem; }

@@ -148,7 +148,7 @@ proposal relied on (facts straight from the database count as 1.00), so it is no
 
 ## Known limitations
 - Payment is a sandbox; KYC and OTP are simulated (fixed OTP 123456, PAN checked against the registration, not the tax department).
-- Online quotes cover self, self + spouse, or both with up to two children (the four PS family types); other families are told to call.
+- Online quotes cover one or two adults with up to 5 / 4 children (6 members at most). A parent on their own (for example after a death) needs no spouse age. The PS lists only four family types; the family factors for the other types (1A1C to 1A5C, 2A3C, 2A4C) are our assumption: +0.10 per child, as in the PS rows. Three or more adults are told to call.
 - The visitor call limit is kept in memory (one server process; resets on restart).
 - Local 3B model: answers are short and literal; numbers are checked in code.
 - Not built: motor insurance (SS-B6), monthly payment (SS-C6), the optional AI-C service agent and the PS median-bill referral example (CL-26-0392).

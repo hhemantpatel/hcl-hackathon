@@ -53,6 +53,7 @@ def test_family_type_from_ages():
     assert family_type([40]) == "1A0C"
     assert family_type([40, 38, 10, 8]) == "2A2C"
     assert family_type([18, 17]) == "1A1C"     # 18 is an adult, 17 a child
+    assert family_type([38, 9, 6, 2]) == "1A3C"    # a parent on their own, three children
 
 
 @pytest.mark.parametrize("ages", [[], [6], [35, -1], [35, 121], [35, 33, 6, 5, 4, 3, 2]])
@@ -189,3 +190,18 @@ def test_preview_full_breakdown(client):
 ])
 def test_preview_errors(client, payload, status):
     assert client.post("/api/quotes/preview", json=payload).status_code == status
+
+
+def test_single_parent_and_larger_families_are_rated():
+    # A parent on their own (for example after a death) with children, and 3 or 4 children with
+    # two parents: each child adds 0.10 to the family factor, as in the PS rows.
+    one_child = breakdown("BG-FS", [38, 9], TEN_LAKH)
+    assert one_child["familyType"] == "1A1C" and str(one_child["familyFactor"]) == "1.10"
+    three_children = breakdown("BG-FS", [38, 9, 6, 2], TEN_LAKH)
+    assert three_children["familyType"] == "1A3C" and str(three_children["familyFactor"]) == "1.30"
+    four_children = breakdown("BG-FS", [40, 38, 12, 9, 6, 2], TEN_LAKH)
+    assert four_children["familyType"] == "2A4C" and str(four_children["familyFactor"]) == "1.95"
+    # Still not rated online: three adults. The message says what we do price.
+    with pytest.raises(NotRatedError) as refused:
+        breakdown("BG-FS", [60, 35, 33], TEN_LAKH)
+    assert "one or two adults" in str(refused.value)

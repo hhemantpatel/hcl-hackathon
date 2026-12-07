@@ -3,6 +3,7 @@
 // The family travels in the URL, so it survives a refresh, the back button and the login detour (SS-B5).
 import { useState, type FormEvent } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
+import FamilyScene from "../FamilyArt";
 import HomeSections from "./HomeSections";
 
 // Cover amounts the plans are sold at (PS 3.12 base table). The backend checks the value again.
@@ -51,18 +52,9 @@ export default function Home() {
       setError("Ages must be whole numbers between 0 and 120, e.g. 6, 4.");
       return;
     }
-    // The rating table (PS SS-B1) prices self, self + spouse, or both with up to two children.
-    if (children.length > 2) {
-      setError("We can quote up to two children online. For a bigger family, please call us.");
-      return;
-    }
-    if (children.length > 0 && spouse.length === 0) {
-      setError("Children are quoted with both parents on the plan. Add your spouse's age, or call us.");
-      return;
-    }
     const ages = [self, ...spouse, ...children];
     if (ages.length > 6) {
-      setError("At most 6 members can be insured on one plan.");
+      setError("At most 6 members can be insured on one plan (you, your spouse and children together).");
       return;
     }
     setError(null);
@@ -95,6 +87,7 @@ export default function Home() {
               <span>online discount on the plan premium</span>
             </div>
           </div>
+          <FamilyScene kind="big" className="hero-art" />
         </div>
 
         <form onSubmit={handleSubmit} className="card quick-quote" noValidate>
@@ -114,7 +107,7 @@ export default function Home() {
               />
             </label>
             <label>
-              Spouse's age <span className="muted">(optional)</span>
+              Spouse's age <span className="muted">(leave empty if none)</span>
               <input
                 type="number"
                 min={18}
@@ -127,7 +120,7 @@ export default function Home() {
           </div>
           <label>
             Children's ages{" "}
-            <span className="muted">(optional, up to two, separated by commas)</span>
+            <span className="muted">(optional, any number, separated by commas, e.g. 8, 5, 2)</span>
             <input
               type="text"
               inputMode="numeric"
