@@ -81,6 +81,14 @@ def plan_premium(base, family_factor, age_factor):
     return round_rupee(Decimal(base) * Decimal(family_factor) * Decimal(age_factor))
 
 
+# The same formula as SQL, so the plan search can filter (maxPremium) and sort by premium inside
+# ONE query. PostgreSQL NUMERIC is exact like Decimal, and ROUND(numeric) rounds halves away
+# from zero, which is half up for positive money. tests/test_plans.py checks that this and
+# plan_premium() give the same value for every plan and cover (SS-C3).
+# Needs the query parameters %(family_factor)s and %(age_factor)s.
+PREMIUM_SQL = "ROUND(rb.base_premium * %(family_factor)s * %(age_factor)s, 0)"
+
+
 async def rating_factors(conn, ages):
     """Family and age factors for these members. The same for every plan, so look them up once.
 

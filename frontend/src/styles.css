@@ -250,3 +250,127 @@ table.breakdown tr.total td {
   font-size: 1.15rem;
   border-top: 2px solid var(--text);
 }
+
+/* search, filter chips and sort (Plans) */
+.filters {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr;
+  gap: 0 1rem;
+  align-items: end;
+}
+
+.filters .chips {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+@media (max-width: 640px) {
+  .filters {
+    grid-template-columns: 1fr;
+  }
+}
+
+.chip {
+  background: var(--card);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 0.3rem 0.8rem;
+  font: inherit;
+  cursor: pointer;
+}
+
+.chip-on {
+  background: #dbeafe;
+  border-color: var(--primary);
+  color: var(--primary-dark);
+  font-weight: 600;
+}
+
+.chip-clear {
+  background: none;
+  border: none;
+  color: var(--primary);
+  text-decoration: underline;
+  font: inherit;
+  cursor: pointer;
+}
+
+/* compare picks */
+.compare-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  border-radius: 8px;
+  padding: 0.5rem 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.card-picked {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 1px var(--primary);
+}
+
+label.compare-tick,
+label.addon-tick {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 400;
+}
+
+label.compare-tick input,
+label.addon-tick input {
+  width: auto;
+  margin: 0;
+}
+
+/* side-by-side table (Compare) */
+.table-scroll {
+  overflow-x: auto;
+}
+
+table.compare {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+table.compare th,
+table.compare td {
+  text-align: left;
+  vertical-align: top;
+  padding: 0.5rem;
+  border-bottom: 1px solid var(--border);
+}
+
+table.compare thead th {
+  font-size: 1.05rem;
+}
+
+table.compare tbody th {
+  color: var(--muted);
+  font-weight: 600;
+  width: 28%;
+}
+
+table.compare tr.compare-price td {
+  font-weight: 700;
+  font-size: 1.1rem;
+}
+
+/* add-ons and buy button (Breakdown) */
+fieldset.addons {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  margin: 1rem 0;
+  padding: 0.5rem 0.75rem;
+}
+
+.buy {
+  margin: 1rem 0 0.5rem;
+}

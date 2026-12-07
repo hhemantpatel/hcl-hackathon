@@ -8,16 +8,20 @@
 import { getToken } from "./auth";
 import { API_URL } from "./config";
 import type {
+  Addon,
   AdvisorResponse,
+  CompareResponse,
   Decision,
   Health,
   KnowledgeAnswer,
+  PlanFilters,
   PlanListResponse,
   Policy,
   ProposalInput,
   QuoteBreakdown,
   QuoteRequest,
   Receipt,
+  SavedQuote,
 } from "./types";
 
 // For 422 (validation) FastAPI sends detail as a LIST of problems:
@@ -86,14 +90,51 @@ export function getHealth(): Promise<Health> {
 }
 
 // Plans (public): every plan with its exact premium for these members and cover.
-export function getPlans(members: number[], cover: number): Promise<PlanListResponse> {
+// Search, filters and sort run on the server in one SQL query.
+export function getPlans(
+  members: number[],
+  cover: number,
+  filters: PlanFilters = {},
+): Promise<PlanListResponse> {
   const query = new URLSearchParams({ members: members.join(","), cover: String(cover) });
+  if (filters.q) query.set("q", filters.q);
+  if (filters.noCopay) query.set("noCopay", "true");
+  if (filters.maternity) query.set("maternity", "true");
+  if (filters.maxPremium) query.set("maxPremium", String(filters.maxPremium));
+  if (filters.sort) query.set("sort", filters.sort);
   return request<PlanListResponse>(`/api/plans?${query}`);
+}
+
+// Compare (public): up to 3 plans side by side. members + cover add the premiums.
+export function comparePlans(
+  ids: string[],
+  members: number[] | null,
+  cover: number | null,
+): Promise<CompareResponse> {
+  const query = new URLSearchParams({ ids: ids.join(",") });
+  if (members && members.length > 0 && cover) {
+    query.set("members", members.join(","));
+    query.set("cover", String(cover));
+  }
+  return request<CompareResponse>(`/api/plans/compare?${query}`);
+}
+
+// Add-ons (public): optional covers with their yearly price.
+export function getAddons(): Promise<Addon[]> {
+  return request<Addon[]>("/api/addons");
 }
 
 // Quote preview (public): the full premium breakdown. Called again on every change.
 export function previewQuote(quote: QuoteRequest): Promise<QuoteBreakdown> {
   return request<QuoteBreakdown>("/api/quotes/preview", {
+    method: "POST",
+    body: JSON.stringify(quote),
+  });
+}
+
+// Save quote (login required): the server prices it again and keeps it for 7 days.
+export function saveQuote(quote: QuoteRequest): Promise<SavedQuote> {
+  return request<SavedQuote>("/api/quotes", {
     method: "POST",
     body: JSON.stringify(quote),
   });
