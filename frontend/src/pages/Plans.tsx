@@ -47,10 +47,16 @@ function isSort(value: string | null): value is PlanSort {
   return SORT_OPTIONS.some((o) => o.value === value);
 }
 
+const SAMPLE_AGES = "30";
+const SAMPLE_COVER = "500000";
+
 export default function Plans() {
   const [params, setParams] = useSearchParams();
-  const agesParam = params.get("ages") ?? "";
-  const coverParam = params.get("cover") ?? "";
+  // Opened from the menu without a family? Show sample prices (one adult, 30, cover 5 lakh)
+  // instead of an empty page; "Change details" opens the quick quote for the real family.
+  const usingSample = !params.get("ages") || !params.get("cover");
+  const agesParam = usingSample ? SAMPLE_AGES : (params.get("ages") ?? "");
+  const coverParam = usingSample ? SAMPLE_COVER : (params.get("cover") ?? "");
   const qParam = params.get("q") ?? "";
   const maxParam = params.get("max") ?? "";
   const noCopay = params.get("noCopay") === "1";
@@ -140,20 +146,15 @@ export default function Plans() {
   const family = `ages=${agesParam}&cover=${coverParam}`;
   const changeLink = `/?${family}`;
 
-  if (!agesParam || !coverParam) {
-    return (
-      <div>
-        <h2>Plans</h2>
-        <p>
-          Tell us who needs cover to see exact prices. <Link to="/">Get a quick quote</Link>
-        </p>
-      </div>
-    );
-  }
-
   return (
     <div>
-      <h2>Plans for your family</h2>
+      <h2>{usingSample ? "All plans" : "Plans for your family"}</h2>
+      {usingSample && (
+        <p className="notice">
+          Sample prices for one adult aged 30 with 5 lakh cover.{" "}
+          <Link to="/">Enter your family</Link> to see your exact premiums.
+        </p>
+      )}
 
       {result && (
         <p className="muted">

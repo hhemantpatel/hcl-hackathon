@@ -1,6 +1,6 @@
 # Demo script (5 minutes, follows PS 3.11)
 
-Before: `python -m scripts.reset_db`, start the API (port 8001) and the frontend (port 5173),
+Before (and always AFTER running pytest, so the live claim gets CL-26-0390): `python -m scripts.reset_db`, start the API (port 8001) and the frontend (port 5173),
 `ollama serve` running. Accounts: neha.kulkarni@example.com / priya.nair@example.com /
 admin@secureshield.example, password `Demo@1234`. Keep a backup screen recording ready.
 

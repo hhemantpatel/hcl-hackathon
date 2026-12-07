@@ -184,6 +184,10 @@ CREATE TABLE installments (
 );
 
 -- ===== Harshita: claims =============================================================
+-- Claim numbers CL-26-0390, 0391 ... The seed already has CL-26-0388 and 0389 (PS 3.12),
+-- so new claims start at 390. A sequence never gives the same number twice, even in a race.
+DROP SEQUENCE IF EXISTS claim_numbers;
+CREATE SEQUENCE claim_numbers START WITH 390;
 CREATE TABLE claims (
     id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     claim_no VARCHAR(20) NOT NULL UNIQUE,

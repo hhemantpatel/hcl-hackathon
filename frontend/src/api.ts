@@ -11,12 +11,17 @@ import type {
   Addon,
   AdvisorResponse,
   CompareResponse,
+  ClaimDetail,
+  ClaimInput,
+  ClaimPolicy,
+  ClaimSummary,
   Decision,
   Health,
   KnowledgeAnswer,
   PlanFilters,
   PlanListResponse,
   Policy,
+  Profile,
   ProposalInput,
   QuoteBreakdown,
   QuoteRequest,
@@ -59,7 +64,11 @@ function extractDetail(body: unknown, status: number): string {
 //   request<X>("/path", { method: "POST", body: JSON.stringify(data) })
 export async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   const headers = new Headers(options.headers);
-  headers.set("Content-Type", "application/json");
+  // JSON bodies are strings. A form (login) or a file (FormData) sets its own type,
+  // so we only add the JSON header when the body really is JSON.
+  if (typeof options.body === "string") {
+    headers.set("Content-Type", "application/json");
+  }
   const token = getToken();
   if (token) {
     headers.set("Authorization", `Bearer ${token}`);
@@ -167,3 +176,26 @@ export const listPolicies = (page: number) =>
   request<{items: Policy[]; hasNext: boolean}>(`/api/policies?page=${page}`);
 export const cancelPolicy = (id: number) =>
   request<{refund: string}>(`/api/policies/${id}/cancel`, {method: "POST"});
+
+// Register, login and claims (Harshita)
+export type RegisterInput = {fullName: string; dob: string; mobile: string; email: string; pan: string; pinCode: string; password: string; consent: boolean};
+type TokenReply = {access_token: string};
+
+export const register = (body: RegisterInput) =>
+  request<TokenReply & {profile: Profile}>("/api/auth/register", {method: "POST", body: JSON.stringify(body)});
+// Login is the standard OAuth2 form ("username" + "password"), not JSON: the /docs page uses it too.
+export const login = (username: string, password: string) =>
+  request<TokenReply>("/api/auth/login", {method: "POST", body: new URLSearchParams({username, password})});
+export const getMe = () => request<Profile>("/api/auth/me");
+export const verifyKyc = () => request<Profile>("/api/auth/kyc/verify", {method: "POST"});
+
+export const listClaimPolicies = () => request<ClaimPolicy[]>("/api/claims/policies");
+export const raiseClaim = (body: ClaimInput) =>
+  request<ClaimDetail>("/api/claims", {method: "POST", body: JSON.stringify(body)});
+export const listClaims = () => request<ClaimSummary[]>("/api/claims");
+export const getClaim = (claimNo: string) => request<ClaimDetail>(`/api/claims/${claimNo}`);
+export function uploadClaimDocument(claimNo: string, docType: string, file: File): Promise<ClaimDetail> {
+  const form = new FormData(); // the browser sets the multipart Content-Type itself
+  form.append("file", file);
+  return request<ClaimDetail>(`/api/claims/${claimNo}/documents/${docType}`, {method: "POST", body: form});
+}

@@ -51,7 +51,7 @@ Sandbox payment: a UPI id ending `@okbank` succeeds, `@fail` is rejected.
 | Proposal + underwriting (D1-D3) | `backend/routers/proposals.py` (`/api/proposals`), `backend/underwriting.py` | `pages/Proposal.tsx`, `pages/UwResult.tsx` | Abhishek |
 | Payment (idempotent) + policy issue (E1-E3) | `backend/routers/payments.py` (`/api/payments`) | `pages/Pay.tsx` | Abhishek |
 | My policies, free-look cancel (F1-F2) | `backend/routers/policies.py` (`/api/policies`) | `pages/MyPolicies.tsx` | Abhishek |
-| Claims + tracker (G1) | `backend/routers/claims.py` | `pages/ClaimNew.tsx`, `pages/ClaimTracker.tsx` | Harshita |
+| Claims, tracker, documents (G1-G3) | `backend/routers/claims.py`, `claim_numbers` sequence in `database/schema.sql` | `pages/Claims.tsx`, `pages/ClaimNew.tsx`, `pages/ClaimTracker.tsx` | Harshita |
 | AI-A plan advisor (H1-H7) | `backend/routers/advisor.py` (`POST /api/ai/advisor`) | `pages/Advisor.tsx` | Hemant |
 | AI-B knowledge assistant (I1-I7) | `backend/routers/knowledge.py` (`POST /api/ai/knowledge/ask`), `scripts/ingest.py`, `docs/kb/` | `pages/Ask.tsx` | Hemant |
 | Model access (one place) | `backend/llm.py` | | Hemant |
@@ -108,6 +108,9 @@ runs when `FEATURE_TEST_DATABASE_URL` points to a PostgreSQL test database (it m
 `tests/test_premium.py`, `tests/test_plans.py` and `tests/test_quotes.py` cover the premium engine,
 search, compare and saved quotes. The latest full run, error messages and timings are in
 [docs/TEST_EVIDENCE.md](docs/TEST_EVIDENCE.md).
+`tests/test_auth_claims.py` checks registration (masked PAN, duplicate email, PAN/password/age rules),
+login by email or mobile with one error message, another customer's claim giving 404, and a claim
+from raise to "documents complete". It gives its claim number back, so the demo claim stays CL-26-0390.
 
 ## Known limitations
 - Payment is a sandbox; KYC and OTP are simulated.

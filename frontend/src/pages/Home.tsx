@@ -13,16 +13,23 @@ const COVERS = [
 
 // "6, 4" -> [6, 4]; null if any part is not a whole number from 0 to 120.
 function parseAgeList(text: string): number[] | null {
-  const parts = text.split(",").map((p) => p.trim()).filter((p) => p !== "");
+  const parts = text
+    .split(",")
+    .map((p) => p.trim())
+    .filter((p) => p !== "");
   const ages = parts.map(Number);
-  return ages.every((a) => Number.isInteger(a) && a >= 0 && a <= 120) ? ages : null;
+  return ages.every((a) => Number.isInteger(a) && a >= 0 && a <= 120)
+    ? ages
+    : null;
 }
 
 export default function Home() {
   const navigate = useNavigate();
   // "Change details" on the plans page comes back here with the old values in the URL.
   const [params] = useSearchParams();
-  const previous = (params.get("ages") ?? "").split(",").filter((a) => a !== "");
+  const previous = (params.get("ages") ?? "")
+    .split(",")
+    .filter((a) => a !== "");
 
   const [selfAge, setSelfAge] = useState(previous[0] ?? "");
   const [spouseAge, setSpouseAge] = useState(previous[1] ?? "");
@@ -54,66 +61,117 @@ export default function Home() {
 
   return (
     <div>
-      <h2>Health insurance for your family</h2>
-      <p className="muted">
-        See exact yearly premiums from four insurers in seconds. No login and no personal details
-        needed to get a quote.
-      </p>
-
-      <form onSubmit={handleSubmit} className="card quick-quote" noValidate>
-        <h3>Quick quote</h3>
-        <div className="form-row">
-          <label>
-            Your age
-            <input
-              type="number"
-              min={18}
-              max={120}
-              value={selfAge}
-              onChange={(e) => setSelfAge(e.target.value)}
-              placeholder="35"
-              required
-            />
-          </label>
-          <label>
-            Spouse's age <span className="muted">(optional)</span>
-            <input
-              type="number"
-              min={18}
-              max={120}
-              value={spouseAge}
-              onChange={(e) => setSpouseAge(e.target.value)}
-              placeholder="33"
-            />
-          </label>
+      {/* Layout of PS Figure 1: message + facts on the left, the quick quote on the right. */}
+      <section className="hero">
+        <div>
+          <span className="eyebrow">Health insurance marketplace</span>
+          <h1>Cover your whole family. Compare plans in minutes.</h1>
+          <p className="muted">
+            See exact yearly premiums from four insurers side by side, buy
+            online, and keep your policy and claims in one place. No login
+            needed for a quote.
+          </p>
+          <div className="stats">
+            <div className="stat">
+              <strong>4</strong>
+              <span>plans compared on one screen</span>
+            </div>
+            <div className="stat">
+              <strong>30 days</strong>
+              <span>free-look period to cancel for a refund</span>
+            </div>
+            <div className="stat">
+              <strong>5%</strong>
+              <span>online discount on the plan premium</span>
+            </div>
+          </div>
         </div>
-        <label>
-          Children's ages <span className="muted">(optional, separated by commas)</span>
-          <input
-            type="text"
-            inputMode="numeric"
-            value={childAges}
-            onChange={(e) => setChildAges(e.target.value)}
-            placeholder="6"
-          />
-        </label>
-        <label>
-          Cover amount (sum insured)
-          <select value={cover} onChange={(e) => setCover(e.target.value)}>
-            {COVERS.map((c) => (
-              <option key={c.value} value={c.value}>
-                {c.label}
-              </option>
-            ))}
-          </select>
-        </label>
 
-        {error && <p className="error">{error}</p>}
+        <form onSubmit={handleSubmit} className="card quick-quote" noValidate>
+          <h3>Get your health quote</h3>
+          <p className="muted">Takes about a minute. No sign-in needed.</p>
+          <div className="form-row">
+            <label>
+              Your age
+              <input
+                type="number"
+                min={18}
+                max={120}
+                value={selfAge}
+                onChange={(e) => setSelfAge(e.target.value)}
+                placeholder="35"
+                required
+              />
+            </label>
+            <label>
+              Spouse's age <span className="muted">(optional)</span>
+              <input
+                type="number"
+                min={18}
+                max={120}
+                value={spouseAge}
+                onChange={(e) => setSpouseAge(e.target.value)}
+                placeholder="33"
+              />
+            </label>
+          </div>
+          <label>
+            Children's ages{" "}
+            <span className="muted">(optional, separated by commas)</span>
+            <input
+              type="text"
+              inputMode="numeric"
+              value={childAges}
+              onChange={(e) => setChildAges(e.target.value)}
+              placeholder="6"
+            />
+          </label>
+          <label>
+            Cover amount (sum insured)
+            <select value={cover} onChange={(e) => setCover(e.target.value)}>
+              {COVERS.map((c) => (
+                <option key={c.value} value={c.value}>
+                  {c.label}
+                </option>
+              ))}
+            </select>
+          </label>
 
-        <button type="submit" className="btn">
-          See plans and prices
-        </button>
-      </form>
+          {error && <p className="error">{error}</p>}
+
+          <button type="submit" className="btn">
+            View plans
+          </button>
+        </form>
+      </section>
+
+      <div className="steps-row">
+        <div>
+          <b>1</b>
+          <p>
+            Get a quote<small>Tell us who to cover.</small>
+          </p>
+        </div>
+        <div>
+          <b>2</b>
+          <p>
+            Compare plans<small>Premiums and features side by side.</small>
+          </p>
+        </div>
+        <div>
+          <b>3</b>
+          <p>
+            Buy online<small>Proposal, KYC and payment.</small>
+          </p>
+        </div>
+        <div>
+          <b>4</b>
+          <p>
+            Manage and claim
+            <small>Policy, renewals and claims in one place.</small>
+          </p>
+        </div>
+      </div>
     </div>
   );
 }
